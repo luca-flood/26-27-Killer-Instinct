@@ -78,8 +78,8 @@ public class blueAutoNoFlower extends NextOpMode {
         telemetry.addData("heading", follower.pose().heading());
         telemetry.addData("right CURRENT vel: ", "%.3f",
                 robot.shooter.getRightVelocityTicksPerSecond());
-        telemetry.addData("left CURRENT vel: ", "%.3f",
-                robot.shooter.getLeftVelocityTicksPerSecond());
+       // telemetry.addData("left CURRENT vel: ", "%.3f",
+           //     robot.shooter.getLeftVelocityTicksPerSecond());
 
         if (follower.currentPath() != null) {
             telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());

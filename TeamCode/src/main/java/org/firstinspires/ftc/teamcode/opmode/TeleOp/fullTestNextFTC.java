@@ -73,8 +73,8 @@ public class fullTestNextFTC extends NextOpMode {
 
         telemetry.addData("Right shooter velocity", "%.3f",
                 robot.shooter.getRightVelocityTicksPerSecond());
-        telemetry.addData("Left shooter velocity", "%.3f",
-                robot.shooter.getLeftVelocityTicksPerSecond());
+      //  telemetry.addData("Left shooter velocity", "%.3f",
+          //      robot.shooter.getLeftVelocityTicksPerSecond());
         telemetry.addData("Intake power", "%.2f", intakePower);
 //        telemetry.addData("Flower Right Pos :", robot.flower.getRightPosition());
 //        telemetry.addData("Flower Left Pos: ", robot.flower.getLeftPosition());

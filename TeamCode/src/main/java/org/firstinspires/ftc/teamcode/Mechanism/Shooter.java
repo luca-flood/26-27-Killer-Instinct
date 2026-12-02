@@ -17,13 +17,13 @@ public class Shooter implements Mechanism {
     private final NextMotor right = new NextMotor(
             "shootRight",
             Units.Rotations.of(1.0 / ShooterConstants.TICKS_PER_REV));
-    private final NextMotor left = new NextMotor(
-            "shootLeft",
-            Units.Rotations.of(1.0 / ShooterConstants.TICKS_PER_REV));
+//    private final NextMotor left = new NextMotor(
+//            "shootLeft",
+//            Units.Rotations.of(1.0 / ShooterConstants.TICKS_PER_REV));
 
     public Shooter() {
         right.setDirection(NextMotor.Direction.REVERSE);
-        left.setDirection(NextMotor.Direction.FORWARD);
+      //  left.setDirection(NextMotor.Direction.FORWARD);
         setPID(ShooterConstants.KP, ShooterConstants.KD);
         setKS(ShooterConstants.KS);
         setKV(ShooterConstants.KV);
@@ -54,11 +54,11 @@ public class Shooter implements Mechanism {
     private void setTargetRPM(double rpm) {
         if (rpm == 0.0) {
             right.setThrottle(0.0);
-            left.setThrottle(0.0);
+         //   left.setThrottle(0.0);
             return;
         }
         right.setVelocitySetpoint(Units.Rotations.per(Units.Minutes).of(rpm));
-        left.follow(right, NextMotor.Direction.FORWARD);
+      //  left.follow(right, NextMotor.Direction.FORWARD);
     }
 
     public void setPID(double kP, double kD) {
@@ -88,9 +88,9 @@ public class Shooter implements Mechanism {
         return velocityTicksPerSecond(right);
     }
 
-    public double getLeftVelocityTicksPerSecond() {
-        return velocityTicksPerSecond(left);
-    }
+//    public double getLeftVelocityTicksPerSecond() {
+//        return velocityTicksPerSecond(left);
+//    }
 
     private double velocityTicksPerSecond(NextMotor motor) {
         return motor.getEncoderVelocity().into(Units.Rotations.per(Units.Seconds))

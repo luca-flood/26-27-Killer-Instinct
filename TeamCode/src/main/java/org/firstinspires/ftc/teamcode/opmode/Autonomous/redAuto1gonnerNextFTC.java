@@ -106,8 +106,8 @@ public class redAuto1gonnerNextFTC extends NextOpMode {
                 robot.flower.getRightPosition(), robot.flower.getLeftPosition());
         telemetry.addData("right CURRENT vel: ", "%.3f",
                 robot.shooter.getRightVelocityTicksPerSecond());
-        telemetry.addData("left CURRENT vel: ", "%.3f",
-                robot.shooter.getLeftVelocityTicksPerSecond());
+       // telemetry.addData("left CURRENT vel: ", "%.3f",
+              //  robot.shooter.getLeftVelocityTicksPerSecond());
 
         if (follower.currentPath() != null) {
             telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
