@@ -18,10 +18,10 @@ import dev.nextftc.robot.triggers.CommandGamepad;
 public class ShooterTune extends NextOpMode {
 
     private final KillerInstinctRobot robot;
-    private double kP = 0;
+    private double kP = 0.00004;
     private double kD = 0;
-    private double kV = 0;
-    private double kS = 0.28;
+    private double kV = 0.00015;
+    private double kS = 0.05;
 
     private double targetRPM;
     public ShooterTune(KillerInstinctRobot robot) {
@@ -52,7 +52,7 @@ public class ShooterTune extends NextOpMode {
     @Override
     public void start() {
         CommandGamepad pad = new CommandGamepad(gamepad1);
-        targetRPM = 1500;
+        targetRPM = 1700;
         pad.a().onTrue(lazy(() -> robot.shooter.goToRPM(targetRPM)));
         pad.b().onTrue(robot.shooter.goToRPM(0.0));
         pad.rightBumper().onTrue(changeRPM(100));

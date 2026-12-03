@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import dev.nextftc.robot.opmode.NextAutonomous;
 import dev.nextftc.robot.opmode.NextOpMode;
 
-@Disabled
+
 @NextAutonomous(name = "Red Auto Flower", group = "Autonomous")
 public class redAuto1gonnerNextFTC extends NextOpMode {
 
@@ -60,16 +60,20 @@ public class redAuto1gonnerNextFTC extends NextOpMode {
         follower.setPose(start);
         follower.update();
         // The scheduler doesn't tick during INIT.
-        robot.flower.down().start();
+//        robot.flower.down().start();
     }
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
                 follow(follower, path1()),
+                waitMs(500),
                 follow(follower, path2()),
+                waitMs(500),
                 follow(follower, path3()),
+                waitMs(500),
                 follow(follower, path4()),
+                waitMs(500),
                 follow(follower, path5())
 //                follow(follower, path6()),
 //                follow(follower, path7()),
@@ -91,7 +95,7 @@ public class redAuto1gonnerNextFTC extends NextOpMode {
 
     @Override
     public void start() {
-        loop(sequential(robot.flower.down(), waitMs(500))).schedule();
+//        loop(sequential(robot.flower.down(), waitMs(500))).schedule();
         Scheduler.schedule(autoRoutine());
     }
 
@@ -102,8 +106,8 @@ public class redAuto1gonnerNextFTC extends NextOpMode {
         telemetry.addData("x", follower.pose().x());
         telemetry.addData("y", follower.pose().y());
         telemetry.addData("heading", follower.pose().heading());
-        telemetry.addData("Flower targets (right / left)", "%.3f / %.3f",
-                robot.flower.getRightPosition(), robot.flower.getLeftPosition());
+//        telemetry.addData("Flower targets (right / left)", "%.3f / %.3f",
+//                robot.flower.getRightPosition(), robot.flower.getLeftPosition());
         telemetry.addData("right CURRENT vel: ", "%.3f",
                 robot.shooter.getRightVelocityTicksPerSecond());
        // telemetry.addData("left CURRENT vel: ", "%.3f",

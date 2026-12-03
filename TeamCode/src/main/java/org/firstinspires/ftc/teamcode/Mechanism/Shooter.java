@@ -22,7 +22,7 @@ public class Shooter implements Mechanism {
 //            Units.Rotations.of(1.0 / ShooterConstants.TICKS_PER_REV));
 
     public Shooter() {
-        right.setDirection(NextMotor.Direction.REVERSE);
+        right.setDirection(NextMotor.Direction.FORWARD);
       //  left.setDirection(NextMotor.Direction.FORWARD);
         setPID(ShooterConstants.KP, ShooterConstants.KD);
         setKS(ShooterConstants.KS);
