@@ -14,7 +14,7 @@ import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.Mechanism.Limelight;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 
 import java.util.Collections;
 import java.util.Map;
@@ -38,6 +38,7 @@ public final class LimelightMegaTag2Test extends NextOpMode {
     private final Command drive;
     private final Command readPose;
     private final Command checkTip;
+    private final Command checkTipRedAudience;
 
     public LimelightMegaTag2Test(KillerInstinctRobot robot) {
         super(robot, new OpModeHook() {
@@ -51,6 +52,8 @@ public final class LimelightMegaTag2Test extends NextOpMode {
         drive = robot.drivetrain.drive(gamepad1, gamepad2);
         readPose = robot.limelight.readPose(this::showLimelight);
         checkTip = robot.limelight.checkTip(status -> telemetry.addData("HIVE", status));
+        checkTipRedAudience = robot.limelight.CheckTipRedAudiance(
+                tipped -> telemetry.addData("Red Audience Tipped", tipped));
         telemetry.setMsTransmissionInterval(100);
         robot.limelight.configure(hardwareMap, LIMELIGHT_PIPELINE);
     }
@@ -84,6 +87,7 @@ public final class LimelightMegaTag2Test extends NextOpMode {
         }
         readPose.schedule();
         checkTip.schedule();
+        checkTipRedAudience.schedule();
         telemetry.update();
     }
 

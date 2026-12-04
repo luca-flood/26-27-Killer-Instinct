@@ -21,4 +21,5 @@ dependencies {
     implementation 'dev.frozenmilk.sinister:Sloth:0.3.2'
     // implementation "com.bylazar:ftcontrol:0.6.8" // Commented out to prevent Sloth initialization race condition (CorePanels.socket uninitialized property crash)
     implementation 'dev.nextftc.v2:robot:0.3.0'
+    implementation "com.bylazar:fullpanels:1.0.9"
 }

@@ -1,8 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmode.Autonomous;
 
-import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.groups.Groups.loop;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -16,7 +14,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 
 import dev.nextftc.robot.opmode.NextAutonomous;
 import dev.nextftc.robot.opmode.NextOpMode;
@@ -56,8 +54,8 @@ public class redAutoNoFlower extends NextOpMode {
 
     public Command autoshoot() {
         return sequential(
-                robot.shooter.setVelocityTicksPerSecond(1680),
-                waitMs(2500),
+                robot.shooter.setVelocityTicksPerSecond(1480),
+                waitMs(3000),
                 robot.intake.eat(),
                 waitMs(2000),
                 parallel(robot.intake.sleep(), robot.shooter.stop())
@@ -66,6 +64,7 @@ public class redAutoNoFlower extends NextOpMode {
 
     @Override
     public void start() {
+        robot.blocker.allowFeed().schedule();
         Scheduler.schedule(autoRoutine());
     }
 

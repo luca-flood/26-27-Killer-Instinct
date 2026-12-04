@@ -31,15 +31,13 @@ public class fullTestNextFTC extends NextOpMode {
 
     @Override
     public void disabledPeriodic() {
-//        robot.flower.down().schedule();
-//        telemetry.addLine("Set to Low.");
-//        telemetry.addData("Flower Pos: ", robot.flower.getRightPosition());
+
     }
 
     @Override
     public void start() {
-        blockerBlocked = false;
-        robot.blocker.allowFeed();
+        blockerBlocked = true;
+        robot.blocker.block().schedule();
         robot.drivetrain.drive(gamepad1, gamepad2).schedule();
 
         CommandGamepad driver = new CommandGamepad(gamepad1);
@@ -57,7 +55,7 @@ public class fullTestNextFTC extends NextOpMode {
         }
 
         if (gamepad1.y){
-            robot.blocker.allowFeed();
+            robot.blocker.allowFeed().schedule();
         }
 
 //        if (gamepad1.x) {
@@ -73,8 +71,8 @@ public class fullTestNextFTC extends NextOpMode {
 
         telemetry.addData("Right shooter velocity", "%.3f",
                 robot.shooter.getRightVelocityTicksPerSecond());
-      //  telemetry.addData("Left shooter velocity", "%.3f",
-          //      robot.shooter.getLeftVelocityTicksPerSecond());
+        telemetry.addData("Left shooter velocity", "%.3f",
+                robot.shooter.getLeftVelocityTicksPerSecond());
         telemetry.addData("Intake power", "%.2f", intakePower);
 //        telemetry.addData("Flower Right Pos :", robot.flower.getRightPosition());
 //        telemetry.addData("Flower Left Pos: ", robot.flower.getLeftPosition());
@@ -90,9 +88,17 @@ public class fullTestNextFTC extends NextOpMode {
 
         double velocity = 0.0;
         if (gamepad1.right_trigger >= SHOOTER_TRIGGER_THRESHOLD) {
-            velocity = 1620;
+            velocity = 1480;
+
         } else if (gamepad1.left_trigger >= SHOOTER_TRIGGER_THRESHOLD) {
             velocity = -1620;
+        }
+
+        if (1300 > robot.shooter.getRightVelocityTicksPerSecond()){
+            robot.blocker.block().schedule();
+        }
+        else{
+            robot.blocker.allowFeed().schedule();
         }
 
         if (velocity != commandedVelocity) {

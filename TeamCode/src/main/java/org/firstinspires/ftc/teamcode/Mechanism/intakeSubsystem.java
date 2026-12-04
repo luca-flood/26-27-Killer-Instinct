@@ -10,7 +10,7 @@ public final class intakeSubsystem implements Mechanism {
     private final NextMotor intake = new NextMotor("intake");
 
     public Command eat() {
-        return setSuck(0.55);
+        return setSuck(0.75);
     }
     public final Command sleep() {
         return setSuck(0.0);

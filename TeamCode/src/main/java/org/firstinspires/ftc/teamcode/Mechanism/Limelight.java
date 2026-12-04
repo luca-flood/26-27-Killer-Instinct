@@ -121,6 +121,12 @@ public final class Limelight implements Mechanism, AutoCloseable {
         return Commands.instant(() -> onResult.accept(tipStatus()));
     }
 
+    /** Reports false if any of AprilTags 34–37 appear in the latest detection list. */
+    public Command CheckTipRedAudiance(Consumer<Boolean> onResult) {
+        return Commands.instant(() -> onResult.accept(
+                reading.tagIds.stream().noneMatch(id -> id >= 34 && id <= 37)));
+    }
+
     /** Returns the latest raw MegaTag1 X/Y, corrected pose when available, and visible tag IDs. */
     public Command readPose(Consumer<PoseReading> onResult) {
         return Commands.instant(() -> onResult.accept(reading));
