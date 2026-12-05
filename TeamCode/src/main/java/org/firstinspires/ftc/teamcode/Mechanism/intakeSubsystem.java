@@ -10,11 +10,13 @@ public final class intakeSubsystem implements Mechanism {
     private final NextMotor intake = new NextMotor("intake");
 
     public Command eat() {
-        return setSuck(0.75);
+        return setSuck(1.00);
     }
     public final Command sleep() {
         return setSuck(0.0);
     }
+
+    public Command keep(){return setSuck(0.1);}
 
     public intakeSubsystem() {
         intake.setDirection(NextMotor.Direction.FORWARD);

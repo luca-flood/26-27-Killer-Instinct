@@ -9,9 +9,9 @@ import dev.nextftc.robot.Mechanism;
 import dev.nextftc.robot.drive.DriveCommands;
 
 public final class MecanumDrive implements Mechanism {
-    private static final double DRIVER_POWER = 0.7;
+    private static final double DRIVER_POWER = 0.85;
     private static final double SECONDARY_POWER = 0.30;
-    private static final float TURN_GAIN = 1.1f;
+    private static final float TURN_GAIN = 1.2f;
 
     private final NextMotor frontLeft = new NextMotor("frontLeft");
     private final NextMotor frontRight = new NextMotor("frontRight");

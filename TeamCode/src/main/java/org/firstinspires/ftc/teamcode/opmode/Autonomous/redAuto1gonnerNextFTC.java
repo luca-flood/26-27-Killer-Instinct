@@ -20,6 +20,7 @@ import dev.nextftc.robot.opmode.NextAutonomous;
 import dev.nextftc.robot.opmode.NextOpMode;
 
 
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextAutonomous(name = "Red Auto Flower", group = "Autonomous")
 public class redAuto1gonnerNextFTC extends NextOpMode {
 

@@ -11,6 +11,7 @@ import java.util.List;
 
 /** Official Quickstart 0470fdd raw extrema measurement, by Kabir Goyal and
  * Havish Sripada, adapted to an automated bidirectional steering sweep. */
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @TeleOp(name = "Analog Min / Max Tuner", group = "Pedro Swerve")
 public class AnalogMinMaxTuner extends OpMode {
     private static final double POWER = 0.2;

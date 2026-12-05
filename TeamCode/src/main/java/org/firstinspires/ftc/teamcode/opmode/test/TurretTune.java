@@ -8,17 +8,19 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
+import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 
 import dev.nextftc.robot.opmode.NextOpMode;
 import dev.nextftc.robot.opmode.NextTeleop;
 import dev.nextftc.robot.triggers.CommandGamepad;
 
 /** Position PID in encoder ticks; F is signed static-friction compensation. */
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextTeleop(name = "Turret Tuning", group = "Tests")
 public final class TurretTune extends NextOpMode {
     private static final double MAX_POWER = 1.0;
-    private static final int MIN_TICKS = -400;
-    private static final int MAX_TICKS = 400;
+    private static final int MIN_TICKS = TurretConstants.MIN_TARGET_TICKS;
+    private static final int MAX_TICKS = TurretConstants.MAX_TARGET_TICKS;
     private static final int TARGET_STEP = 25;
     private static final double TOLERANCE_TICKS = 2.0;
     // Informational conversion only: stock 19.2 motor gearbox and 2.75 turret reduction.
@@ -108,9 +110,6 @@ public final class TurretTune extends NextOpMode {
         int position = turret.getCurrentPosition();
         double error = targetTicks - position;
         double power = 0.0;
-        if (position < MIN_TICKS || position > MAX_TICKS) {
-            fault = "Travel limit exceeded: STOP, check alignment and encoder direction, then INIT again";
-        }
         if (!fault.isEmpty()) enabled = false;
         if (enabled) {
             double frictionSign = Math.abs(error) <= TOLERANCE_TICKS ? 0.0 : Math.signum(error);

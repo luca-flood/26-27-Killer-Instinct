@@ -24,6 +24,7 @@ import dev.nextftc.robot.opmode.NextTeleop;
 import dev.nextftc.robot.opmode.OpModeHook;
 
 /** Compares independent Limelight and Pinpoint poses while driving. */
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextTeleop(name = "Limelight MegaTag2 Test", group = "Tests")
 public final class LimelightMegaTag2Test extends NextOpMode {
     // Set these to the measured robot pose on the field before INIT.
@@ -38,7 +39,6 @@ public final class LimelightMegaTag2Test extends NextOpMode {
     private final Command drive;
     private final Command readPose;
     private final Command checkTip;
-    private final Command checkTipRedAudience;
 
     public LimelightMegaTag2Test(KillerInstinctRobot robot) {
         super(robot, new OpModeHook() {
@@ -52,8 +52,6 @@ public final class LimelightMegaTag2Test extends NextOpMode {
         drive = robot.drivetrain.drive(gamepad1, gamepad2);
         readPose = robot.limelight.readPose(this::showLimelight);
         checkTip = robot.limelight.checkTip(status -> telemetry.addData("HIVE", status));
-        checkTipRedAudience = robot.limelight.CheckTipRedAudiance(
-                tipped -> telemetry.addData("Red Audience Tipped", tipped));
         telemetry.setMsTransmissionInterval(100);
         robot.limelight.configure(hardwareMap, LIMELIGHT_PIPELINE);
     }
@@ -87,7 +85,7 @@ public final class LimelightMegaTag2Test extends NextOpMode {
         }
         readPose.schedule();
         checkTip.schedule();
-        checkTipRedAudience.schedule();
+        telemetry.addData("Red Audience Tipped", robot.limelight.CheckTipRedAudiance());
         telemetry.update();
     }
 

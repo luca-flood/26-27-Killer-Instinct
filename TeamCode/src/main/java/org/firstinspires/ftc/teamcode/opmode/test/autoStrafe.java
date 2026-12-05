@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 import dev.nextftc.robot.opmode.NextAutonomous;
 import dev.nextftc.robot.opmode.NextOpMode;
 
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextAutonomous(name = "Strafe Auto Test", group = "Autonomous")
 
 public class autoStrafe extends NextOpMode {

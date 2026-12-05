@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.pedroPathing.PatchedCoaxialPod;
 
 import java.util.List;
 
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @TeleOp(name = "Swerve Encoder Direction Test", group = "Pedro Swerve")
 public class SwerveEncoderDirectionTest extends OpMode {
     private static final double POWER = 0.2;

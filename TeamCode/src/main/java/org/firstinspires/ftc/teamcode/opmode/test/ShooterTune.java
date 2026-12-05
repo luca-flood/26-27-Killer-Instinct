@@ -14,6 +14,7 @@ import dev.nextftc.robot.opmode.NextTeleop;
 import dev.nextftc.robot.triggers.CommandGamepad;
 
 
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextTeleop(name = "Shooter Tuning")
 public class ShooterTune extends NextOpMode {
 

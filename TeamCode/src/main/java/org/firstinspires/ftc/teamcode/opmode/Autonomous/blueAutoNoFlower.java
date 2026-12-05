@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 import dev.nextftc.robot.opmode.NextAutonomous;
 import dev.nextftc.robot.opmode.NextOpMode;
 
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextAutonomous(name = "Blue Auto No Flower", group = "Autonomous")
 public class blueAutoNoFlower extends NextOpMode {
     private final KillerInstinctRobot robot;

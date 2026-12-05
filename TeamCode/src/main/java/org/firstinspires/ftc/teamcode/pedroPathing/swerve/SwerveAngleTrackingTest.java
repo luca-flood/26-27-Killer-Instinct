@@ -6,6 +6,7 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.pedroPathing.PatchedCoaxialPod;
 
 /** Passive diagnostic for the non-1:1 encoder ratio; not an upstream Pedro tuner. */
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @TeleOp(name = "Swerve Angle Tracking Test", group = "Pedro Swerve")
 public class SwerveAngleTrackingTest extends OpMode {
     private PatchedCoaxialPod[] pods;

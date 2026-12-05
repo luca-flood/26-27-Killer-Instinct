@@ -12,6 +12,7 @@ import java.util.List;
 
 /** Manual direction-test adaptation of official Quickstart 0470fdd offsets tuner,
  * by Kabir Goyal and Havish Sripada. No automatic steering or Pinpoint required. */
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @TeleOp(name = "SwerveOffsetsTuner", group = "Pedro Swerve")
 public class SwerveOffsetsTuner extends OpMode {
     private static final double STEERING_POWER = 0.2;

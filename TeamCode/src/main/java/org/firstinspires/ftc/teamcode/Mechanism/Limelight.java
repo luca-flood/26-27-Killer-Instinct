@@ -34,6 +34,7 @@ public final class Limelight implements Mechanism, AutoCloseable {
     private static final int BLUE_TAGS = 2;
     private static final int OTHER_TAGS = 4;
     private static final long PIPELINE_RETRY_MS = 500;
+    private static final long NOT_TIPPED_HOLD_NS = TimeUnit.SECONDS.toNanos(10);
 
     public enum TipStatus {
         UNKNOWN("Unknown"), MOVING("Moving / between states"),
@@ -80,6 +81,9 @@ public final class Limelight implements Mechanism, AutoCloseable {
     private PoseReading reading = new PoseReading(null, null, Collections.emptyList(), "Limelight unavailable");
     private TipStatus tipCandidate = TipStatus.UNKNOWN;
     private int agreeingFrames;
+    private boolean validTagFrame;
+    private boolean freshDetectionFrame;
+    private long notTippedHoldUntil;
 
     /** Looks up the camera and requests its pipeline during INIT. */
     public void configure(HardwareMap hardwareMap, int pipelineIndex) {
@@ -121,10 +125,48 @@ public final class Limelight implements Mechanism, AutoCloseable {
         return Commands.instant(() -> onResult.accept(tipStatus()));
     }
 
-    /** Reports false if any of AprilTags 34–37 appear in the latest detection list. */
-    public Command CheckTipRedAudiance(Consumer<Boolean> onResult) {
-        return Commands.instant(() -> onResult.accept(
-                reading.tagIds.stream().noneMatch(id -> id >= 34 && id <= 37)));
+    /** Any positive AprilTag ID in a fresh frame means the HIVE has not tipped. */
+    public boolean CheckTipBlueScoring() {
+        return hasBlueScoringObservation()
+                && reading.tagIds.stream().anyMatch(id -> id > 0);
+    }
+
+    public boolean hasBlueScoringObservation() {
+        // A fresh empty frame is a valid "not detected" result, unlike a missing camera.
+        return camera != null && camera.isRunning() && freshDetectionFrame && frameSeenAt != 0
+                && System.nanoTime() - frameSeenAt <= MAX_FRAME_AGE_NS;
+    }
+
+    /** Current fresh detections only; callers may separately retain IDs for display. */
+    public List<Integer> detectedTagIds() {
+        return hasBlueScoringObservation() ? reading.tagIds : Collections.emptyList();
+    }
+
+    /** Red scoring ignores blue-HIVE IDs 38-46; raw telemetry can still display them. */
+    public List<Integer> scoringTagIds(boolean blueAlliance) {
+        List<Integer> ids = new ArrayList<>();
+        for (int id : detectedTagIds()) {
+            if (id > 0 && (blueAlliance || id < 38 || id > 46)) ids.add(id);
+        }
+        return Collections.unmodifiableList(ids);
+    }
+
+    public long detectionFrameSeenAtNanos() {
+        return hasBlueScoringObservation() ? frameSeenAt : 0;
+    }
+
+    /** Requires fresh tags 38-45 before testing for absence of tags 42-45. */
+    public boolean CheckTipRedAudiance() {
+        return hasFreshHiveTags(BLUE_TAGS)
+                && reading.tagIds.stream().noneMatch(id -> id >= 42 && id <= 45);
+    }
+
+    private boolean hasFreshHiveTags(int expectedGroup) {
+        if (camera == null || !camera.isRunning() || !validTagFrame || frameSeenAt == 0
+                || System.nanoTime() - frameSeenAt > MAX_FRAME_AGE_NS || reading.tagIds.isEmpty()) {
+            return false;
+        }
+        return reading.tagIds.stream().allMatch(id -> tagGroup(id) == expectedGroup);
     }
 
     /** Returns the latest raw MegaTag1 X/Y, corrected pose when available, and visible tag IDs. */
@@ -135,9 +177,14 @@ public final class Limelight implements Mechanism, AutoCloseable {
     @Override
     public void periodic() {
         if (camera == null || !camera.isRunning()) {
+            rejectPose(Collections.emptyList(), "Limelight not running");
             return;
         }
         LLResult frame = camera.getLatestResult();
+        if (frame == null) {
+            rejectPose(Collections.emptyList(), "No Limelight frame");
+            return;
+        }
         double timestamp = frame.getTimestamp();
         long now = System.nanoTime();
         long receiveAge = frame.getStaleness();
@@ -166,6 +213,8 @@ public final class Limelight implements Mechanism, AutoCloseable {
     }
 
     private void readFrame(LLResult frame) {
+        freshDetectionFrame = true;
+        validTagFrame = frame.isValid();
         List<Integer> tagIds = new ArrayList<>();
         int tagGroups = 0;
         for (FiducialResult tag : frame.getFiducialResults()) {
@@ -173,8 +222,14 @@ public final class Limelight implements Mechanism, AutoCloseable {
             tagIds.add(id);
             tagGroups |= tagGroup(id);
         }
+        long now = System.nanoTime();
+        // Recheck only after the current window expires, rather than extending it every frame.
+        if (!tagIds.isEmpty() && (notTippedHoldUntil == 0 || now >= notTippedHoldUntil)) {
+            notTippedHoldUntil = now + NOT_TIPPED_HOLD_NS;
+        }
         if (!frame.isValid() || frame.getBotposeTagCount() <= 0) {
-            rejectPose(tagIds, "No mapped tags");
+            validTagFrame = false;
+            rejectCorrection(null, tagIds, "No mapped tags");
             return;
         }
         Pose3D raw = frame.getBotpose();
@@ -183,11 +238,13 @@ public final class Limelight implements Mechanism, AutoCloseable {
         double pitch = raw.getOrientation().getPitch(AngleUnit.RADIANS);
         double roll = raw.getOrientation().getRoll(AngleUnit.RADIANS);
         if (inches.x == 0 && inches.y == 0 && inches.z == 0 && yaw == 0 && pitch == 0 && roll == 0) {
-            rejectPose(tagIds, "No MT1 estimate");
+            validTagFrame = false;
+            rejectCorrection(null, tagIds, "No MT1 estimate");
             return;
         }
         if (!Double.isFinite(inches.x) || !Double.isFinite(inches.y)) {
-            rejectPose(tagIds, "Invalid MT1 X/Y");
+            validTagFrame = false;
+            rejectCorrection(null, tagIds, "Invalid MT1 X/Y");
             return;
         }
 
@@ -221,6 +278,8 @@ public final class Limelight implements Mechanism, AutoCloseable {
     }
 
     private void rejectPose(List<Integer> tagIds, String status) {
+        freshDetectionFrame = false;
+        validTagFrame = false;
         rejectCorrection(null, tagIds, status);
     }
 
@@ -241,13 +300,16 @@ public final class Limelight implements Mechanism, AutoCloseable {
     }
 
     private TipStatus tipStatus() {
+        if (notTippedHoldUntil != 0 && System.nanoTime() < notTippedHoldUntil) {
+            return TipStatus.NOT_TIPPED;
+        }
         return tipCandidate == TipStatus.MOVING || agreeingFrames >= HIVE_CONFIRM_FRAMES
                 ? tipCandidate : TipStatus.UNKNOWN;
     }
 
     private static int tagGroup(int id) {
         if (id >= 30 && id <= 37) return RED_TAGS;
-        if (id >= 38 && id <= 45) return BLUE_TAGS;
+        if (id >= 38 && id <= 46) return BLUE_TAGS;
         return OTHER_TAGS;
     }
 
@@ -263,6 +325,7 @@ public final class Limelight implements Mechanism, AutoCloseable {
         }
         cameraTimestamp = Double.NaN;
         frameSeenAt = 0;
+        notTippedHoldUntil = 0;
         rejectPose(Collections.emptyList(), "Limelight unavailable");
     }
 }

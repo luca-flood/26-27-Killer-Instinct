@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.Mechanism.Flower;
 import org.firstinspires.ftc.teamcode.Mechanism.Limelight;
 import org.firstinspires.ftc.teamcode.Mechanism.MecanumDrive;
 import org.firstinspires.ftc.teamcode.Mechanism.Shooter;
+import org.firstinspires.ftc.teamcode.Mechanism.Turret;
 import org.firstinspires.ftc.teamcode.Mechanism.intakeSubsystem;
 
 import dev.nextftc.hardware.actuators.NextMotor;
@@ -28,6 +29,7 @@ public class KillerInstinctRobot implements NextRobot {
     public final Flower flower = new Flower();
     public final Limelight limelight = new Limelight();
     public final MecanumDrive drivetrain;
+    public final Turret turret = new Turret();
 
     private final Set<Mechanism> mechanisms;
 
@@ -39,7 +41,7 @@ public class KillerInstinctRobot implements NextRobot {
         shooter = new Shooter();
         intake = new intakeSubsystem();
         mechanisms = Collections.unmodifiableSet(
-                new HashSet<Mechanism>(Arrays.asList(shooter, intake, blocker, flower, drivetrain, limelight)));
+                new HashSet<Mechanism>(Arrays.asList(shooter, intake, blocker, flower, drivetrain, limelight, turret)));
     }
 
     @Override

@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import java.util.List;
 
 /** Analog readout with all steering servo channels explicitly commanded to neutral. */
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @TeleOp(name = "Swerve Raw Encoder Readout", group = "Pedro Swerve")
 public class SwerveRawEncoderReadout extends OpMode {
     private static final String[] LABELS = {"Front Right", "Front Left", "Back Right", "Back Left"};

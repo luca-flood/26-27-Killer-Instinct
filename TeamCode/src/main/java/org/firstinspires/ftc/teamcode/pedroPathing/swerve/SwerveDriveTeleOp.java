@@ -10,6 +10,7 @@ import com.pedropathing.revhub.drivetrains.CoaxialPodConfig;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.pedroPathing.PatchedCoaxialPod;
 
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @TeleOp(name = "Swerve Drive", group = "Swerve")
 public class SwerveDriveTeleOp extends OpMode {
     private final double[] stableVoltage = new double[4];

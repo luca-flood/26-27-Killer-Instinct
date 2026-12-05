@@ -17,20 +17,20 @@ public class Tuning {
 
 
 
-    @Tuner
+    // @Tuner disabled for the competition-only OpMode menu.
     public static Procedure pinpointTuner() {
         return new PinpointTuner();
     }
-    @Tuner
+    // @Tuner disabled for the competition-only OpMode menu.
     public static Procedure mecanumTuner() {
         return new MecanumTuner();
     }
-    @Tuner
+    // @Tuner disabled for the competition-only OpMode menu.
     public static Procedure foresightTuner() {
         return new ForesightTuner((hardwareMap) -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
     }
 
-    @Tuner
+    // @Tuner disabled for the competition-only OpMode menu.
     public static Procedure tests() {
         return new Tests(hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig), (hardwareMap -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig)), () -> new Foresight(Constants.foresightConfig));
     }

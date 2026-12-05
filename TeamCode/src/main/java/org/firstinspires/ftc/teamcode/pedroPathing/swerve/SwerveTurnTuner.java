@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
  * @author Havish Sripada
  *
  */
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @TeleOp(name = "SwerveTurnTuner", group = "Pedro Swerve")
 // Adapted from official Quickstart commit 0470fdd; hold RB to permit motion.
 public class SwerveTurnTuner extends OpMode {
