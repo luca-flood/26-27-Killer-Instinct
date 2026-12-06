@@ -72,10 +72,10 @@ public abstract class AllianceAuto extends NextOpMode {
         point3Control2 = poseFactory.of(122.02, 13.91, 0);
         point3Control3 = poseFactory.of(108.7882, 32.9285, 0);
         path5Start = poseFactory.of(81, 9, 90);
-        path5 = poseFactory.of(139, 34.0248, 180);
+        path5 = poseFactory.of(139, 32, 180);
         path5Control1 = poseFactory.of(107.8914, 44.184, 0);
         path4Start = poseFactory.of(83.4527, 131.9009, 0);
-        path4 = poseFactory.of(139, 32.2904, 90);
+        path4 = poseFactory.of(139, 32, 180);
         path4Control1 = poseFactory.of(139.75, 80.6019, 0);
         path4Control2 = poseFactory.of(109.5623, 42.3533, 0);
         follower = Constants.create(hardwareMap);
@@ -96,7 +96,8 @@ public abstract class AllianceAuto extends NextOpMode {
                 follow(follower, path2()),
                 robot.intake.sleep(),
                 waitMs(1000),
-                afterPath2()
+                afterPath2(),
+                robot.turret.goTo(0)
         );
     }
 

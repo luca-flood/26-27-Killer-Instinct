@@ -187,7 +187,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
         if (gamepad1.right_bumper) {
             power = 0.95;
         } else if (gamepad1.left_bumper) {
-            power = -0.4;
+            power = -0.95;
         }
         if (power != intakePower) {
             intakePower = power;

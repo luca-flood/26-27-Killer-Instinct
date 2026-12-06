@@ -9,16 +9,16 @@ public final class RobotConstants {
 
         // Same 144-inch coordinate convention as the existing Limelight conversion.
         public static final double FIELD_SPAN_IN = 144.0;
-        public static final double START_X_IN = 58.65;
-        public static final double START_Y_IN = 11.77;
-        public static final double BLUE_START_X_IN = 83.51;
-        public static final double BLUE_START_Y_IN = 131.07;
-        public static final double START_HEADING_DEG = 90.0;
-        public static final double BLUE_START_HEADING_DEG = 270.0;
-        public static final double RED_X_IN = 61.47;
+        public static final double START_X_IN = 144- 139;
+        public static final double START_Y_IN = 144 - 32;
+        public static final double BLUE_START_X_IN = 139;
+        public static final double BLUE_START_Y_IN = 32;
+        public static final double START_HEADING_DEG = 0;
+        public static final double BLUE_START_HEADING_DEG = 180;
+        public static final double RED_X_IN = 55.47;
         public static final double RED_AUDIENCE_Y_IN = 60.4;
         public static final double BLUE_X_IN = 82.18;
-        public static final double BLUE_AWAY_Y_IN = 79.48;
+        public static final double BLUE_AWAY_Y_IN = 75.48;
         // TODO: Measure pivot relative to the localization origin: forward / left.
         public static final double PIVOT_FORWARD_IN = 0.0;
         public static final double PIVOT_LEFT_IN = 0.0;
