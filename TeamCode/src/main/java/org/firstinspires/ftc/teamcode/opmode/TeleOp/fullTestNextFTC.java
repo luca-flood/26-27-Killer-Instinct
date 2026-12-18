@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmode.TeleOp;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.parallel;
@@ -25,14 +26,16 @@ import dev.nextftc.robot.triggers.CommandGamepad;
 public abstract class fullTestNextFTC extends NextOpMode {
 
     private static final double SHOOTER_TRIGGER_THRESHOLD = 0.5;
+    private static final double SHOOT_VELOCITY = 1360;
+    private static final double REVERSE_VELOCITY = -1620;
+    private static final double BLOCKER_OPEN_VELOCITY = 1280;
+    private static final double INTAKE_POWER = 0.95;
 
     private final KillerInstinctRobot robot;
     private final boolean blueAlliance;
     private final boolean seededFromAuto;
     private PinpointLocalizer turretOdometry;
     private String turretPoseFault = "";
-    private double commandedVelocity;
-    private double intakePower;
     private Boolean blockerBlocked;
     private boolean turretTracking = true;
 
@@ -77,26 +80,32 @@ public abstract class fullTestNextFTC extends NextOpMode {
         robot.blocker.block().schedule();
         robot.drivetrain.drive(gamepad1, gamepad2).schedule();
 
-        CommandGamepad driver = new CommandGamepad(gamepad1);
-        driver.b().onTrue(com.pedropathing.ivy.commands.Commands.instant(
-                () -> turretTracking = !turretTracking));
+        configureDriverControls(new CommandGamepad(gamepad1));
+    }
 
+    /**
+     * All gamepad1 bindings live here. Each one is an edge-triggered NextFTC binding;
+     * the analog triggers and bumpers use onChange with a lazy command so the command
+     * is rebuilt from the live button state (right side wins when both are held).
+     */
+    private void configureDriverControls(CommandGamepad driver) {
+        driver.a().onTrue(lazy(this::autoshoot));
+        driver.b().onTrue(instant(() -> turretTracking = !turretTracking));
+        driver.y().onTrue(robot.blocker.allowFeed());
+
+        Command updateShooter = lazy(this::shooterCommand);
+        driver.rightTrigger().isOver(SHOOTER_TRIGGER_THRESHOLD).onChange(updateShooter);
+        driver.leftTrigger().isOver(SHOOTER_TRIGGER_THRESHOLD).onChange(updateShooter);
+
+        Command updateIntake = lazy(() -> robot.intake.setSuck(intakeInput()));
+        driver.rightBumper().onChange(updateIntake);
+        driver.leftBumper().onChange(updateIntake);
     }
 
     @Override
     public void periodic() {
         updateTurret(true);
-        updateShooter();
-        updateIntake();
-
-        if (gamepad1.a){
-            telemetry.addLine("Running Autoshoot");
-            autoshoot().schedule();
-        }
-
-        if (gamepad1.y){
-            robot.blocker.allowFeed().schedule();
-        }
+        updateBlockerGate();
 
 //        if (gamepad1.x) {
 //            telemetry.addData("Flower Pos: ", robot.flower.getRightPosition());
@@ -113,7 +122,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
                 robot.shooter.getRightVelocityTicksPerSecond());
         telemetry.addData("Left shooter velocity", "%.3f",
                 robot.shooter.getLeftVelocityTicksPerSecond());
-        telemetry.addData("Intake power", "%.2f", intakePower);
+        telemetry.addData("Intake power", "%.2f", intakeInput());
 //        telemetry.addData("Flower Right Pos :", robot.flower.getRightPosition());
 //        telemetry.addData("Flower Left Pos: ", robot.flower.getLeftPosition());
         if (blockerBlocked != null) {
@@ -161,46 +170,33 @@ public abstract class fullTestNextFTC extends NextOpMode {
         turret.aimAt(pose, blue);
     }
 
-    private void updateShooter() {
-
-
-        double velocity = 0.0;
-        if (gamepad1.right_trigger >= SHOOTER_TRIGGER_THRESHOLD) {
-            velocity = 1360;
-
-        } else if (gamepad1.left_trigger >= SHOOTER_TRIGGER_THRESHOLD) {
-            velocity = -1620;
-        }
-
-        if (1280 > robot.shooter.getRightVelocityTicksPerSecond()){
+    /** Blocker follows flywheel speed every loop, so it overrides manual blocker commands. */
+    private void updateBlockerGate() {
+        if (BLOCKER_OPEN_VELOCITY > robot.shooter.getRightVelocityTicksPerSecond()) {
             robot.blocker.block().schedule();
-        }
-        else{
+        } else {
             robot.blocker.allowFeed().schedule();
         }
-
-        if (velocity != commandedVelocity) {
-            commandedVelocity = velocity;
-            Command command = velocity == 0.0
-                    ? robot.shooter.stop()
-                    : robot.shooter.setVelocityTicksPerSecond(velocity);
-            command.schedule();
-        }
-
-
     }
 
-    private void updateIntake() {
-        double power = 0.0;
-        if (gamepad1.right_bumper) {
-            power = 0.95;
-        } else if (gamepad1.left_bumper) {
-            power = -0.95;
+    /** Shooter command for the current trigger state: right = shoot, left = reverse, none = stop. */
+    private Command shooterCommand() {
+        double velocity = 0.0;
+        if (gamepad1.right_trigger > SHOOTER_TRIGGER_THRESHOLD) {
+            velocity = SHOOT_VELOCITY;
+        } else if (gamepad1.left_trigger > SHOOTER_TRIGGER_THRESHOLD) {
+            velocity = REVERSE_VELOCITY;
         }
-        if (power != intakePower) {
-            intakePower = power;
-            robot.intake.setSuck(power).schedule();
-        }
+        return velocity == 0.0
+                ? robot.shooter.stop()
+                : robot.shooter.setVelocityTicksPerSecond(velocity);
+    }
+
+    /** Intake power for the current bumper state: right = in, left = out, none = off. */
+    private double intakeInput() {
+        if (gamepad1.right_bumper) return INTAKE_POWER;
+        if (gamepad1.left_bumper) return -INTAKE_POWER;
+        return 0.0;
     }
 
     private Command toggleBlocker() {
