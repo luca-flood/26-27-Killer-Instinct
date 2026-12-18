@@ -16,6 +16,7 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.AutonomousPose;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
+import org.firstinspires.ftc.teamcode.RobotConstants.AutoConstants;
 import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 import java.util.ArrayList;
@@ -25,8 +26,6 @@ import java.util.List;
 import dev.nextftc.robot.opmode.NextOpMode;
 
 public abstract class AllianceAuto extends NextOpMode {
-    private static final long POST_SHOT_DETECTION_DELAY_MS = 750;
-    private static final long SCORING_OBSERVATION_WINDOW_MS = 750;
     private final int limelightPipeline;
     private final boolean blueAlliance;
     private final KillerInstinctRobot robot;
@@ -39,21 +38,22 @@ public abstract class AllianceAuto extends NextOpMode {
     private List<Integer> decisionTagIds = Collections.emptyList();
     private String scoringDecision = "Waiting until after path 2";
 
+    // Poses for this alliance, built from RobotConstants.AutoConstants.
     private final Pose start;
-    private final Pose path1;
-    private final Pose point2;
-    private final Pose point3Start;
-    private final Pose point3;
-    private final Pose point3Control1;
-    private final Pose point3Control2;
-    private final Pose point3Control3;
-    private final Pose path5Start;
-    private final Pose path5;
-    private final Pose path5Control1;
-    private final Pose path4Start;
-    private final Pose path4;
-    private final Pose path4Control1;
-    private final Pose path4Control2;
+    private final Pose intakePassEnd;
+    private final Pose intakePassReturn;
+    private final Pose secondScoringStart;
+    private final Pose secondScoringControl1;
+    private final Pose secondScoringControl2;
+    private final Pose secondScoringControl3;
+    private final Pose secondScoring;
+    private final Pose park1Start;
+    private final Pose park1Control1;
+    private final Pose park1Control2;
+    private final Pose park1;
+    private final Pose park2Start;
+    private final Pose park2Control1;
+    private final Pose park2;
 
     protected AllianceAuto(KillerInstinctRobot robot, boolean blueAlliance) {
         super(robot);
@@ -66,21 +66,21 @@ public abstract class AllianceAuto extends NextOpMode {
             // Half-turn alliance symmetry in our existing 144-inch Pedro coordinate frame.
             poseFactory = poseFactory.mirrorAroundPoint(72.0, 72.0);
         }
-        start = poseFactory.of(82.5, 136, 0);
-        path1 = poseFactory.of(131, 136, 0);
-        point2 = poseFactory.of(82.5, 136, 0);
-        point3Start = poseFactory.of(82.5, 136, 0);
-        point3 = poseFactory.of(81, 4, 90);
-        point3Control1 = poseFactory.of(141.5, 121.3866, 0);
-        point3Control2 = poseFactory.of(122.02, 13.91, 0);
-        point3Control3 = poseFactory.of(108.7882, 32.9285, 0);
-        path5Start = poseFactory.of(81, 9, 90);
-        path5 = poseFactory.of(139, 32, 180);
-        path5Control1 = poseFactory.of(107.8914, 44.184, 0);
-        path4Start = poseFactory.of(83.4527, 131.9009, 0);
-        path4 = poseFactory.of(139, 32, 180);
-        path4Control1 = poseFactory.of(139.75, 80.6019, 0);
-        path4Control2 = poseFactory.of(109.5623, 42.3533, 0);
+        start = AutoConstants.START.in(poseFactory);
+        intakePassEnd = AutoConstants.INTAKE_PASS_END.in(poseFactory);
+        intakePassReturn = AutoConstants.INTAKE_PASS_RETURN.in(poseFactory);
+        secondScoringStart = AutoConstants.SECOND_SCORING_START.in(poseFactory);
+        secondScoringControl1 = AutoConstants.SECOND_SCORING_CONTROL_1.in(poseFactory);
+        secondScoringControl2 = AutoConstants.SECOND_SCORING_CONTROL_2.in(poseFactory);
+        secondScoringControl3 = AutoConstants.SECOND_SCORING_CONTROL_3.in(poseFactory);
+        secondScoring = AutoConstants.SECOND_SCORING.in(poseFactory);
+        park1Start = AutoConstants.PARK_1_START.in(poseFactory);
+        park1Control1 = AutoConstants.PARK_1_CONTROL_1.in(poseFactory);
+        park1Control2 = AutoConstants.PARK_1_CONTROL_2.in(poseFactory);
+        park1 = AutoConstants.PARK_1.in(poseFactory);
+        park2Start = AutoConstants.PARK_2_START.in(poseFactory);
+        park2Control1 = AutoConstants.PARK_2_CONTROL_1.in(poseFactory);
+        park2 = AutoConstants.PARK_2.in(poseFactory);
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
@@ -93,10 +93,10 @@ public abstract class AllianceAuto extends NextOpMode {
                 robot.blocker.allowFeed(),
                 autoshoot(),
                 robot.intake.eat(),
-                follow(follower, path1()),
+                follow(follower, intakePass()),
                 waitMs(1000),
                 robot.intake.eat(),
-                follow(follower, path2()),
+                follow(follower, intakeReturn()),
                 robot.intake.sleep(),
                 waitMs(1000),
                 afterPath2(),
@@ -107,8 +107,9 @@ public abstract class AllianceAuto extends NextOpMode {
     // Replace zero-duration placeholders with mechanism commands or sequential/parallel groups.
     private Command autoshoot() {
         return sequential(
-                RobotCommands.shootGated(robot, 1380, 1500, 2500),
-                waitMs(POST_SHOT_DETECTION_DELAY_MS)
+                RobotCommands.shootGated(robot, AutoConstants.SHOOT_TICKS_PER_SEC,
+                        AutoConstants.SHOOT_SPIN_UP_MS, AutoConstants.SHOOT_FEED_MS),
+                waitMs(AutoConstants.POST_SHOT_DETECTION_DELAY_MS)
         );
     }
 
@@ -123,7 +124,7 @@ public abstract class AllianceAuto extends NextOpMode {
                 observingScoring = true;
                 scoringDecision = "Watching for alliance-eligible AprilTags after path 2";
             }),
-            waitMs(SCORING_OBSERVATION_WINDOW_MS),
+            waitMs(AutoConstants.SCORING_OBSERVATION_WINDOW_MS),
             lazy(this::selectScoringAction)
         );
     }
@@ -165,24 +166,25 @@ public abstract class AllianceAuto extends NextOpMode {
 
 
 
-    public Path path1() {
-        return Paths.line(start, path1).constant(path1).with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+    public Path intakePass() {
+        return Paths.line(start, intakePassEnd).constant(intakePassEnd).with(Constants.foresightConfig.maxPathSpeed.at(0.5));
     }
 
-    public Path path2() {
-        return Paths.line(path1, point2).constant(point2).with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+    public Path intakeReturn() {
+        return Paths.line(intakePassEnd, intakePassReturn).constant(intakePassReturn).with(Constants.foresightConfig.maxPathSpeed.at(0.5));
     }
 
     public Path secondScoring() {
-        return Paths.curve(point3Start, point3Control1, point3Control2, point3Control3, point3).linear(point3Start, point3);
+        return Paths.curve(secondScoringStart, secondScoringControl1, secondScoringControl2, secondScoringControl3, secondScoring)
+                .linear(secondScoringStart, secondScoring);
     }
 
     public Path park2() {
-        return Paths.curve(path5Start, path5Control1, path5).linear(path5Start, path5);
+        return Paths.curve(park2Start, park2Control1, park2).linear(park2Start, park2);
     }
 
     public Path park1(){
-        return Paths.curve(point3Start, path4Control1, path4Control2, path4).linear(path4Start, path4);
+        return Paths.curve(secondScoringStart, park1Control1, park1Control2, park1).linear(park1Start, park1);
     }
 
     @Override

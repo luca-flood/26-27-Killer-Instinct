@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.math.Pose;
+
 /** Tuned and hardware-specific constants, grouped by subsystem. */
 public final class RobotConstants {
     private RobotConstants() {}
@@ -69,5 +72,68 @@ public final class RobotConstants {
         public static final double KS = 0.05;
         public static final double KV = 0.000142;
         public static final double KA = 0.0;
+    }
+
+    /** A field position written in the blue-side frame: inches, heading in degrees. */
+    public static final class Waypoint {
+        public final double x;
+        public final double y;
+        public final double headingDeg;
+
+        public Waypoint(double x, double y, double headingDeg) {
+            this.x = x;
+            this.y = y;
+            this.headingDeg = headingDeg;
+        }
+
+        /** Builds the pose; a mirrored factory turns the blue-side point into the red-side one. */
+        public Pose in(PoseFactory factory) {
+            return factory.of(x, y, headingDeg);
+        }
+    }
+
+    /**
+     * AllianceAuto route, written for the blue side. Red is the same route mirrored
+     * around the field center when the poses are built (see Waypoint.in).
+     *
+     * Route: shoot, intake pass out and back, watch for scoring tags, then either
+     * park, or go to the second scoring spot, shoot again and park.
+     */
+    public static final class AutoConstants {
+        private AutoConstants() {}
+
+        // Shot timing and speed.
+        public static final double SHOOT_TICKS_PER_SEC = 1380;
+        public static final long SHOOT_SPIN_UP_MS = 1500;
+        public static final long SHOOT_FEED_MS = 2500;
+        public static final long POST_SHOT_DETECTION_DELAY_MS = 750;
+        public static final long SCORING_OBSERVATION_WINDOW_MS = 750;
+
+        // Where the robot starts and takes the first shot.
+        public static final Waypoint START = new Waypoint(82.5, 136, 0);
+
+        // Intake pass: drive out along the wall while intaking, then come back.
+        public static final Waypoint INTAKE_PASS_END = new Waypoint(131, 136, 0);
+        public static final Waypoint INTAKE_PASS_RETURN = new Waypoint(82.5, 136, 0);
+
+        // Second scoring spot (curve), used when no scoring tag was seen.
+        public static final Waypoint SECOND_SCORING_START = new Waypoint(82.5, 136, 0);
+        public static final Waypoint SECOND_SCORING_CONTROL_1 = new Waypoint(141.5, 121.3866, 0);
+        public static final Waypoint SECOND_SCORING_CONTROL_2 = new Waypoint(122.02, 13.91, 0);
+        public static final Waypoint SECOND_SCORING_CONTROL_3 = new Waypoint(108.7882, 32.9285, 0);
+        public static final Waypoint SECOND_SCORING = new Waypoint(81, 4, 90);
+
+        // Park 1: used when a scoring tag was seen, or the camera had no data.
+        // The curve starts at SECOND_SCORING_START but the heading blend starts
+        // at PARK_1_START; both are kept as they were in the original path.
+        public static final Waypoint PARK_1_START = new Waypoint(83.4527, 131.9009, 0);
+        public static final Waypoint PARK_1_CONTROL_1 = new Waypoint(139.75, 80.6019, 0);
+        public static final Waypoint PARK_1_CONTROL_2 = new Waypoint(109.5623, 42.3533, 0);
+        public static final Waypoint PARK_1 = new Waypoint(139, 32, 180);
+
+        // Park 2: from the second scoring spot.
+        public static final Waypoint PARK_2_START = new Waypoint(81, 9, 90);
+        public static final Waypoint PARK_2_CONTROL_1 = new Waypoint(107.8914, 44.184, 0);
+        public static final Waypoint PARK_2 = new Waypoint(139, 32, 180);
     }
 }
