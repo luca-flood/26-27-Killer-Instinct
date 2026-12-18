@@ -43,9 +43,10 @@ final class HiveHingeSolver {
 
     /** Raw positions are inches from field center, with tile height at Z=0. Angles are radians. */
     static Result solve(double rawXIn, double rawYIn, double rawZIn,
-                        double rawYawRad, double rawPitchRad) {
+                        double rawYawRad, double rawPitchRad, double rawRollRad) {
         if (!Double.isFinite(rawXIn) || !Double.isFinite(rawYIn) || !Double.isFinite(rawZIn)
-                || !Double.isFinite(rawYawRad) || !Double.isFinite(rawPitchRad)) {
+                || !Double.isFinite(rawYawRad) || !Double.isFinite(rawPitchRad)
+                || !Double.isFinite(rawRollRad)) {
             return rejected(Status.NON_FINITE_POSE);
         }
 
@@ -63,18 +64,31 @@ final class HiveHingeSolver {
         double principal = Math.asin(Math.max(-1.0, -HINGE_HEIGHT_IN / radius));
         double root = wrap(principal - phase);
         double otherRoot = wrap(Math.PI - principal - phase);
-        // If both roots fit, use the smaller rotation. If neither fits, reject the frame.
-        double phi = Math.abs(root) <= Math.abs(otherRoot) ? root : otherRoot;
-        if (Math.abs(phi) > MAX_TILT_RAD + EPSILON) {
+        boolean rootFits = Math.abs(root) <= MAX_TILT_RAD + EPSILON;
+        boolean otherFits = Math.abs(otherRoot) <= MAX_TILT_RAD + EPSILON;
+        if (!rootFits && !otherFits) {
             return rejected(Status.TILT_OUT_OF_RANGE);
+        }
+
+        double cosRawYaw = Math.cos(rawYawRad);
+        double cosRawPitch = Math.cos(rawPitchRad);
+        double phi = rootFits ? root : otherRoot;
+        if (rootFits && otherFits) {
+            // Both roots put the robot on the floor. Its measured up vector should
+            // point along (sin(phi), 0, cos(phi)), even when facing along the hinge.
+            double upX = cosRawYaw * Math.sin(rawPitchRad) * Math.cos(rawRollRad)
+                    + Math.sin(rawYawRad) * Math.sin(rawRollRad);
+            double upZ = cosRawPitch * Math.cos(rawRollRad);
+            double observedTilt = Math.atan2(upX, upZ);
+            if (Math.abs(wrap(otherRoot - observedTilt)) < Math.abs(wrap(root - observedTilt))) {
+                phi = otherRoot;
+            }
         }
 
         double cosPhi = Math.cos(phi);
         double sinPhi = Math.sin(phi);
-        double cosRawYaw = Math.cos(rawYawRad);
-        double expectedPitch = Math.asin(sinPhi * cosRawYaw);
-        double pitchError = Math.abs(wrap(rawPitchRad - expectedPitch));
-        if (pitchError > MAX_PITCH_ERROR_RAD) {
+        double expectedPitch = Math.atan2(sinPhi * cosRawYaw, cosPhi);
+        if (Math.abs(wrap(rawPitchRad - expectedPitch)) > MAX_PITCH_ERROR_RAD) {
             return rejected(Status.PITCH_MISMATCH);
         }
 
@@ -83,7 +97,6 @@ final class HiveHingeSolver {
             return rejected(Status.NON_FINITE_POSE);
         }
         // Rotate the robot's forward vector by -phi before extracting its planar heading.
-        double cosRawPitch = Math.cos(rawPitchRad);
         double forwardX = cosPhi * cosRawYaw * cosRawPitch + sinPhi * Math.sin(rawPitchRad);
         double forwardY = Math.sin(rawYawRad) * cosRawPitch;
         if (Math.hypot(forwardX, forwardY) < EPSILON) {

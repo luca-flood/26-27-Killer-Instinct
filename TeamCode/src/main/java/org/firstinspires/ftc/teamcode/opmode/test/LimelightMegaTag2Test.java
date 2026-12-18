@@ -107,11 +107,15 @@ public final class LimelightMegaTag2Test extends NextOpMode {
     }
 
     private void showLimelight(Limelight.PoseReading reading) {
-        Vector2D xy = reading.rawPedroXYIn();
-        if (xy == null) {
-            telemetry.addData("Limelight X/Y (Pedro in)", reading.status);
+        Vector2D raw = reading.rawPedroXYIn();
+        if (reading.pose != null) {
+            telemetry.addData("Limelight corrected (Pedro in)", "X %.2f  Y %.2f",
+                    reading.pose.x(), reading.pose.y());
         } else {
-            telemetry.addData("Limelight X/Y (Pedro in)", "X %s  Y %s", xy.x(), xy.y());
+            telemetry.addData("Limelight corrected (Pedro in)", raw == null ? reading.status : "Unavailable");
+        }
+        if (raw != null) {
+            telemetry.addData("Limelight raw (Pedro in)", "X %.2f  Y %.2f", raw.x(), raw.y());
         }
         telemetry.addData("AprilTags", reading.tagIds.isEmpty() ? "None" : reading.tagIds.toString());
     }

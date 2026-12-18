@@ -272,7 +272,7 @@ public final class Limelight implements Mechanism, AutoCloseable {
             return;
         }
 
-        HiveHingeSolver.Result result = HiveHingeSolver.solve(inches.x, inches.y, inches.z, yaw, pitch);
+        HiveHingeSolver.Result result = HiveHingeSolver.solve(inches.x, inches.y, inches.z, yaw, pitch, roll);
         if (!result.isValid()) {
             rejectCorrection(rawXYIn, tagIds, result.status.name());
             return;
