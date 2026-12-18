@@ -16,6 +16,7 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.AutonomousPose;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
+import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -106,13 +107,7 @@ public abstract class AllianceAuto extends NextOpMode {
     // Replace zero-duration placeholders with mechanism commands or sequential/parallel groups.
     private Command autoshoot() {
         return sequential(
-
-                robot.shooter.setVelocityTicksPerSecond(1380),
-                robot.blocker.allowFeed(),
-                waitMs(1500),
-                robot.intake.eat(),
-                waitMs(2500),
-                parallel(robot.intake.sleep(), robot.shooter.stop(), robot.blocker.block()),
+                RobotCommands.shootGated(robot, 1380, 1500, 2500),
                 waitMs(POST_SHOT_DETECTION_DELAY_MS)
         );
     }

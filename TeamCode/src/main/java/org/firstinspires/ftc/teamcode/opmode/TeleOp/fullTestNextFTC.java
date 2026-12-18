@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.AutonomousPose;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
+import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.Mechanism.Turret;
 import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
@@ -208,11 +209,6 @@ public abstract class fullTestNextFTC extends NextOpMode {
     }
 
     private Command autoshoot() {
-        return sequential(
-                robot.shooter.setVelocityTicksPerSecond(1380),
-                robot.intake.eat(),
-                waitMs(2500),
-                parallel(robot.intake.sleep(), robot.shooter.stop())
-        );
+        return RobotCommands.shoot(robot, 1380, 0, 2500);
     }
 }

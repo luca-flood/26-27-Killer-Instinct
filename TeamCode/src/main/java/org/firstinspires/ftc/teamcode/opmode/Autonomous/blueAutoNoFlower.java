@@ -14,6 +14,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
+import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 
 import dev.nextftc.robot.opmode.NextAutonomous;
@@ -56,13 +57,7 @@ public class blueAutoNoFlower extends NextOpMode {
     }
 
     public Command autoshoot() {
-        return sequential(
-                robot.shooter.setVelocityTicksPerSecond(1660),
-                waitMs(2500),
-                robot.intake.eat(),
-                waitMs(2000),
-                parallel(robot.intake.sleep(), robot.shooter.stop())
-        );
+        return RobotCommands.shoot(robot, 1660, 2500, 2000);
     }
 
     @Override
