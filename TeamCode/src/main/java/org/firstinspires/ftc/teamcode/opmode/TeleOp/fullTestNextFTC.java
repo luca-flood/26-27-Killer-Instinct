@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.Mechanism.Turret;
+import org.firstinspires.ftc.teamcode.RobotConstants.TeleOpConstants;
 import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 import dev.nextftc.robot.opmode.NextOpMode;
@@ -25,11 +26,6 @@ import dev.nextftc.robot.triggers.CommandGamepad;
 
 public abstract class fullTestNextFTC extends NextOpMode {
 
-    private static final double SHOOTER_TRIGGER_THRESHOLD = 0.5;
-    private static final double SHOOT_VELOCITY = 1360;
-    private static final double REVERSE_VELOCITY = -1620;
-    private static final double BLOCKER_OPEN_VELOCITY = 1280;
-    private static final double INTAKE_POWER = 0.95;
 
     private final KillerInstinctRobot robot;
     private final boolean blueAlliance;
@@ -94,8 +90,8 @@ public abstract class fullTestNextFTC extends NextOpMode {
         driver.y().onTrue(robot.blocker.allowFeed());
 
         Command updateShooter = lazy(this::shooterCommand);
-        driver.rightTrigger().isOver(SHOOTER_TRIGGER_THRESHOLD).onChange(updateShooter);
-        driver.leftTrigger().isOver(SHOOTER_TRIGGER_THRESHOLD).onChange(updateShooter);
+        driver.rightTrigger().isOver(TeleOpConstants.TRIGGER_THRESHOLD).onChange(updateShooter);
+        driver.leftTrigger().isOver(TeleOpConstants.TRIGGER_THRESHOLD).onChange(updateShooter);
 
         Command updateIntake = lazy(() -> robot.intake.setSuck(intakeInput()));
         driver.rightBumper().onChange(updateIntake);
@@ -172,7 +168,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
 
     /** Blocker follows flywheel speed every loop, so it overrides manual blocker commands. */
     private void updateBlockerGate() {
-        if (BLOCKER_OPEN_VELOCITY > robot.shooter.getRightVelocityTicksPerSecond()) {
+        if (TeleOpConstants.BLOCKER_OPEN_TICKS_PER_SEC > robot.shooter.getRightVelocityTicksPerSecond()) {
             robot.blocker.block().schedule();
         } else {
             robot.blocker.allowFeed().schedule();
@@ -182,10 +178,10 @@ public abstract class fullTestNextFTC extends NextOpMode {
     /** Shooter command for the current trigger state: right = shoot, left = reverse, none = stop. */
     private Command shooterCommand() {
         double velocity = 0.0;
-        if (gamepad1.right_trigger > SHOOTER_TRIGGER_THRESHOLD) {
-            velocity = SHOOT_VELOCITY;
-        } else if (gamepad1.left_trigger > SHOOTER_TRIGGER_THRESHOLD) {
-            velocity = REVERSE_VELOCITY;
+        if (gamepad1.right_trigger > TeleOpConstants.TRIGGER_THRESHOLD) {
+            velocity = TeleOpConstants.SHOOT_TICKS_PER_SEC;
+        } else if (gamepad1.left_trigger > TeleOpConstants.TRIGGER_THRESHOLD) {
+            velocity = TeleOpConstants.REVERSE_TICKS_PER_SEC;
         }
         return velocity == 0.0
                 ? robot.shooter.stop()
@@ -194,8 +190,8 @@ public abstract class fullTestNextFTC extends NextOpMode {
 
     /** Intake power for the current bumper state: right = in, left = out, none = off. */
     private double intakeInput() {
-        if (gamepad1.right_bumper) return INTAKE_POWER;
-        if (gamepad1.left_bumper) return -INTAKE_POWER;
+        if (gamepad1.right_bumper) return TeleOpConstants.INTAKE_POWER;
+        if (gamepad1.left_bumper) return -TeleOpConstants.INTAKE_POWER;
         return 0.0;
     }
 
@@ -205,6 +201,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
     }
 
     private Command autoshoot() {
-        return RobotCommands.shoot(robot, 1380, 0, 2500);
+        return RobotCommands.shoot(robot, TeleOpConstants.AUTOSHOOT_TICKS_PER_SEC,
+                TeleOpConstants.AUTOSHOOT_SPIN_UP_MS, TeleOpConstants.AUTOSHOOT_FEED_MS);
     }
 }

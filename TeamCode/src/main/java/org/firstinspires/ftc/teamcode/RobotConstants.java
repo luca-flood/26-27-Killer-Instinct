@@ -4,6 +4,22 @@ package org.firstinspires.ftc.teamcode;
 public final class RobotConstants {
     private RobotConstants() {}
 
+    /** Driver-controlled (gamepad) numbers used by the main teleop. */
+    public static final class TeleOpConstants {
+        private TeleOpConstants() {}
+
+        /** How far a trigger must be pulled to count as pressed. */
+        public static final double TRIGGER_THRESHOLD = 0.5;
+        public static final double SHOOT_TICKS_PER_SEC = 1360;
+        public static final double REVERSE_TICKS_PER_SEC = -1620;
+        /** Blocker opens to feed once the flywheel is at or above this speed. */
+        public static final double BLOCKER_OPEN_TICKS_PER_SEC = 1280;
+        public static final double INTAKE_POWER = 0.95;
+        public static final double AUTOSHOOT_TICKS_PER_SEC = 1380;
+        public static final long AUTOSHOOT_SPIN_UP_MS = 0;
+        public static final long AUTOSHOOT_FEED_MS = 2500;
+    }
+
     public static final class TurretConstants {
         private TurretConstants() {}
 
