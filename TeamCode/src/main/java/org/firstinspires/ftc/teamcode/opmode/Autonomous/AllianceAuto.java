@@ -14,6 +14,7 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
+import org.firstinspires.ftc.teamcode.AutonomousPose;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 import java.util.ArrayList;
@@ -57,6 +58,7 @@ public abstract class AllianceAuto extends NextOpMode {
         super(robot);
         this.robot = robot;
         this.blueAlliance = blueAlliance;
+        AutonomousPose.clear();
         limelightPipeline = blueAlliance ? 3 : 4;
         PoseFactory poseFactory = PoseFactory.degrees();
         if (!blueAlliance) {
@@ -197,6 +199,7 @@ public abstract class AllianceAuto extends NextOpMode {
 
     @Override
     public void start() {
+        AutonomousPose.save(follower.pose(), blueAlliance);
         robot.limelight.start();
         routine = autoRoutine();
         robot.blocker.allowFeed().schedule();
@@ -206,6 +209,7 @@ public abstract class AllianceAuto extends NextOpMode {
     @Override
     public void periodic() {
         follower.update();
+        AutonomousPose.save(follower.pose(), blueAlliance);
         showTagTelemetry();
         telemetry.addData("Robot X / Y / heading", "%.2f / %.2f / %.1f deg",
                 follower.pose().x(), follower.pose().y(), Math.toDegrees(follower.pose().heading()));

@@ -83,6 +83,7 @@ public final class Limelight implements Mechanism, AutoCloseable {
     private int agreeingFrames;
     private boolean validTagFrame;
     private boolean freshDetectionFrame;
+    private double redTagRangeIn = Double.NaN;
     private long notTippedHoldUntil;
 
     /** Looks up the camera and requests its pipeline during INIT. */
@@ -151,6 +152,11 @@ public final class Limelight implements Mechanism, AutoCloseable {
         return Collections.unmodifiableList(ids);
     }
 
+    /** Camera-to-tag straight-line range for the nearest visible red HIVE tag. */
+    public double redTagRangeIn() {
+        return hasBlueScoringObservation() ? redTagRangeIn : Double.NaN;
+    }
+
     public long detectionFrameSeenAtNanos() {
         return hasBlueScoringObservation() ? frameSeenAt : 0;
     }
@@ -217,10 +223,22 @@ public final class Limelight implements Mechanism, AutoCloseable {
         validTagFrame = frame.isValid();
         List<Integer> tagIds = new ArrayList<>();
         int tagGroups = 0;
+        redTagRangeIn = Double.NaN;
         for (FiducialResult tag : frame.getFiducialResults()) {
             int id = tag.getFiducialId();
             tagIds.add(id);
-            tagGroups |= tagGroup(id);
+            int group = tagGroup(id);
+            tagGroups |= group;
+            if (validTagFrame && group == RED_TAGS) {
+                Pose3D tagPose = tag.getTargetPoseCameraSpace();
+                if (tagPose == null) continue;
+                Position offset = tagPose.getPosition().toUnit(DistanceUnit.INCH);
+                double range = Math.hypot(Math.hypot(offset.x, offset.y), offset.z);
+                if (Double.isFinite(range) && range > 0
+                        && (!Double.isFinite(redTagRangeIn) || range < redTagRangeIn)) {
+                    redTagRangeIn = range;
+                }
+            }
         }
         long now = System.nanoTime();
         // Recheck only after the current window expires, rather than extending it every frame.

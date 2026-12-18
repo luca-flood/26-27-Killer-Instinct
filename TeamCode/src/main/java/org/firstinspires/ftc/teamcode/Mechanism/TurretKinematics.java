@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.Mechanism;
 
+import com.pedropathing.math.Pose;
+
 import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 
 /** Field bearing minus robot heading, using Pedro inches and CCW-positive radians. */
@@ -49,6 +51,17 @@ public final class TurretKinematics {
                 <= TurretConstants.CENTER_Y_HOLD_HALF_WIDTH_IN) {
             return new Aim(tx, ty, tx, ty, 0.0, 0.0, away, true);
         }
+        return solveFieldPoint(x, y, headingRad, tx, ty, away, vx, vy, omega, flightSeconds);
+    }
+
+    static Aim solveFieldPoint(Pose pose, double targetX, double targetY) {
+        return solveFieldPoint(pose.x(), pose.y(), pose.heading(), targetX, targetY,
+                targetY > TurretConstants.FIELD_SPAN_IN / 2.0, 0, 0, 0, 0);
+    }
+
+    private static Aim solveFieldPoint(double x, double y, double headingRad,
+                                       double tx, double ty, boolean away,
+                                       double vx, double vy, double omega, double flightSeconds) {
         // Rotate the robot-relative pivot offset into the field frame.
         double pivotX = x + Math.cos(headingRad) * TurretConstants.PIVOT_FORWARD_IN
                 - Math.sin(headingRad) * TurretConstants.PIVOT_LEFT_IN;

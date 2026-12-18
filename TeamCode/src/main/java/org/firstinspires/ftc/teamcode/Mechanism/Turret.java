@@ -103,16 +103,32 @@ public final class Turret implements Mechanism {
         holdingCommandTarget = false;
         if (motor == null || !fault.isEmpty()) { stop(); return; }
         try {
-            aim = TurretKinematics.solveMoving(pose.x(), pose.y(), pose.heading(), blueAlliance,
-                    velocity.vx, velocity.vy, velocity.omega, flightSeconds);
-            trackingFault = "";
-            targetTicks = Math.toDegrees(aim.limitedRad) * TurretConstants.TICKS_PER_REV / 360.0
-                    * TurretConstants.ENCODER_TICKS_PER_CCW_TICK;
-            applyTarget();
+            trackAim(TurretKinematics.solveMoving(pose.x(), pose.y(), pose.heading(), blueAlliance,
+                    velocity.vx, velocity.vy, velocity.omega, flightSeconds));
         } catch (RuntimeException exception) {
             trackingFault = exception.toString();
             stop();
         }
+    }
+
+    /** Tracks a fixed field point, including when the robot is in the center zone. */
+    public void aimAtFieldPoint(Pose pose, double targetX, double targetY) {
+        holdingCommandTarget = false;
+        if (motor == null || !fault.isEmpty()) { stop(); return; }
+        try {
+            trackAim(TurretKinematics.solveFieldPoint(pose, targetX, targetY));
+        } catch (RuntimeException exception) {
+            trackingFault = exception.toString();
+            stop();
+        }
+    }
+
+    private void trackAim(TurretKinematics.Aim newAim) {
+        aim = newAim;
+        trackingFault = "";
+        targetTicks = Math.toDegrees(aim.limitedRad) * TurretConstants.TICKS_PER_REV / 360.0
+                * TurretConstants.ENCODER_TICKS_PER_CCW_TICK;
+        applyTarget();
     }
 
     public void holdForward() {

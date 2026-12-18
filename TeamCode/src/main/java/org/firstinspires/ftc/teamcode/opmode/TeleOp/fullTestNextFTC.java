@@ -11,6 +11,7 @@ import com.pedropathing.math.Velocity;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.teamcode.AutonomousPose;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.Mechanism.Turret;
@@ -26,6 +27,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
 
     private final KillerInstinctRobot robot;
     private final boolean blueAlliance;
+    private final boolean seededFromAuto;
     private PinpointLocalizer turretOdometry;
     private String turretPoseFault = "";
     private double commandedVelocity;
@@ -40,11 +42,13 @@ public abstract class fullTestNextFTC extends NextOpMode {
         });
         this.robot = robot;
         this.blueAlliance = blueAlliance;
+        Pose autonomousPose = AutonomousPose.take(blueAlliance);
+        seededFromAuto = autonomousPose != null;
         robot.turret.initializeForward(hardwareMap);
         try {
             // Pose-only localizer: do not construct a Follower that can stop the drive motors.
             turretOdometry = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
-            turretOdometry.setPose(new Pose(
+            turretOdometry.setPose(seededFromAuto ? autonomousPose : new Pose(
                     blueAlliance ? TurretConstants.BLUE_START_X_IN : TurretConstants.START_X_IN,
                     blueAlliance ? TurretConstants.BLUE_START_Y_IN : TurretConstants.START_Y_IN,
                     Math.toRadians(blueAlliance ? TurretConstants.BLUE_START_HEADING_DEG
@@ -58,6 +62,9 @@ public abstract class fullTestNextFTC extends NextOpMode {
     @Override
     public void disabledPeriodic() {
         robot.turret.stop();
+        if (turretPoseFault.isEmpty()) {
+            telemetry.addData("Starting pose", seededFromAuto ? "Autonomous" : "Alliance default");
+        }
         telemetry.addLine("Turret forward zero captured at INIT. Tracking begins at START.");
         updateTurret(false);
         telemetry.update();

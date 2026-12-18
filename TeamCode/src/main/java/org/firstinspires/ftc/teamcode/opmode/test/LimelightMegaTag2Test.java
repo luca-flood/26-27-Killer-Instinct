@@ -24,7 +24,7 @@ import dev.nextftc.robot.opmode.NextTeleop;
 import dev.nextftc.robot.opmode.OpModeHook;
 
 /** Compares independent Limelight and Pinpoint poses while driving. */
-@com.qualcomm.robotcore.eventloop.opmode.Disabled
+
 @NextTeleop(name = "Limelight MegaTag2 Test", group = "Tests")
 public final class LimelightMegaTag2Test extends NextOpMode {
     // Set these to the measured robot pose on the field before INIT.
