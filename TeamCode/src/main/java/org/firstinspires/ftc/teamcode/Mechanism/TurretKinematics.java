@@ -43,10 +43,17 @@ public final class TurretKinematics {
             throw new IllegalArgumentException("Invalid velocity or flight time (expected 0-2 seconds)");
         }
         boolean away = y > TurretConstants.FIELD_SPAN_IN / 2.0;
-        double tx = blue ? TurretConstants.BLUE_X_IN : TurretConstants.RED_X_IN;
-        double audienceY = blue ? TurretConstants.FIELD_SPAN_IN - TurretConstants.BLUE_AWAY_Y_IN
-                : TurretConstants.RED_AUDIENCE_Y_IN;
-        double ty = away ? TurretConstants.FIELD_SPAN_IN - audienceY : audienceY;
+        double tx, ty;
+        if (away) {
+            tx = blue ? TurretConstants.BLUE_SCORING_X_IN : TurretConstants.RED_SCORING_X_IN;
+            ty = blue ? TurretConstants.BLUE_SCORING_Y_IN : TurretConstants.RED_SCORING_Y_IN;
+        } else {
+            tx = blue ? TurretConstants.BLUE_AUDIENCE_X_IN : TurretConstants.RED_AUDIENCE_X_IN;
+            ty = blue ? TurretConstants.BLUE_AUDIENCE_Y_IN : TurretConstants.RED_AUDIENCE_Y_IN;
+        }
+        if (!Double.isFinite(tx) || !Double.isFinite(ty)) {
+            throw new IllegalArgumentException("Invalid turret target");
+        }
         if (Math.abs(y - TurretConstants.FIELD_SPAN_IN / 2.0)
                 <= TurretConstants.CENTER_Y_HOLD_HALF_WIDTH_IN) {
             return new Aim(tx, ty, tx, ty, 0.0, 0.0, away, true);

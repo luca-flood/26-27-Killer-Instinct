@@ -89,7 +89,6 @@ public abstract class AllianceAuto extends NextOpMode {
 
     public Command autoRoutine() {
         return sequential(
-                robot.turret.init(90),
                 robot.blocker.allowFeed(),
                 autoshoot(),
                 robot.intake.eat(),
@@ -139,6 +138,7 @@ public abstract class AllianceAuto extends NextOpMode {
         if (!sawScoringFrame || !robot.limelight.hasBlueScoringObservation()) {
             scoringDecision = "Camera data unavailable: park1 without another shot";
             return sequential(
+                    autoshoot(),
                     follow(follower, park1()),
                             robot.turret.goTo(0)
             );
@@ -196,7 +196,8 @@ public abstract class AllianceAuto extends NextOpMode {
 
     @Override
     public void start() {
-        AutonomousPose.save(follower.pose(), blueAlliance);
+        robot.turret.initializeAt(hardwareMap, 90);
+        AutonomousPose.save(follower.pose(), blueAlliance, robot.turret.clockwiseAngleDeg());
         robot.limelight.start();
         routine = autoRoutine();
         robot.blocker.allowFeed().schedule();
@@ -206,7 +207,9 @@ public abstract class AllianceAuto extends NextOpMode {
     @Override
     public void periodic() {
         follower.update();
-        AutonomousPose.save(follower.pose(), blueAlliance);
+        double turretDeg = robot.turret.clockwiseAngleDeg();
+        AutonomousPose.save(follower.pose(), blueAlliance, turretDeg);
+        telemetry.addData("Turret (deg CW)", "%.1f", turretDeg);
         showTagTelemetry();
         telemetry.addData("Robot X / Y / heading", "%.2f / %.2f / %.1f deg",
                 follower.pose().x(), follower.pose().y(), Math.toDegrees(follower.pose().heading()));
@@ -240,5 +243,8 @@ public abstract class AllianceAuto extends NextOpMode {
         robot.shooter.stop().start();
         robot.intake.sleep().start();
         robot.turret.stop();
+        if (routine != null) {
+            AutonomousPose.save(follower.pose(), blueAlliance, robot.turret.clockwiseAngleDeg());
+        }
     }
 }

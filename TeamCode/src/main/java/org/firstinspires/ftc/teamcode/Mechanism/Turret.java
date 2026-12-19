@@ -29,10 +29,15 @@ public final class Turret implements Mechanism {
         initializeAt(hardwareMap, 0.0);
     }
 
-    private void initializeAt(HardwareMap hardwareMap, double clockwiseDegrees) {
+    public static boolean canInitializeAt(double clockwiseDegrees) {
+        double ticks = clockwiseToTicks(clockwiseDegrees);
+        return ticks >= TurretConstants.MIN_PHYSICAL_TICKS && ticks <= TurretConstants.MAX_PHYSICAL_TICKS;
+    }
+
+    /** Reset the encoder at the measured clockwise angle without commanding a turn. */
+    public void initializeAt(HardwareMap hardwareMap, double clockwiseDegrees) {
         validateAngle(clockwiseDegrees);
-        double initialTicks = clockwiseToTicks(clockwiseDegrees);
-        if (initialTicks < TurretConstants.MIN_PHYSICAL_TICKS || initialTicks > TurretConstants.MAX_PHYSICAL_TICKS) {
+        if (!canInitializeAt(clockwiseDegrees)) {
             throw new IllegalArgumentException("Initial turret angle is outside measured physical travel");
         }
         stop();

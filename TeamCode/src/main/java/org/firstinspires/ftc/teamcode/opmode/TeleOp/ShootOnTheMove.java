@@ -156,8 +156,12 @@ public abstract class ShootOnTheMove extends fullTestNextFTC {
         telemetry.addData("Turret alliance", isBlueAlliance() ? "BLUE" : "RED");
         TurretKinematics.Aim aim = robot.turret.aim();
         if (aim != null) {
-            telemetry.addData("Turret target", "%s (%.2f, %.2f)", aim.away ? "Away" : "Audience",
-                    aim.targetX, aim.targetY);
+            if (aim.centerZone) {
+                telemetry.addData("Turret aim", "Center hold");
+            } else {
+                telemetry.addData("Turret aim", "%s (%.2f, %.2f)%s", aim.away ? "Scoring" : "Audience",
+                        aim.aimX, aim.aimY, aim.reachable ? "" : " LIMIT");
+            }
         }
         Pose pose = robotPose();
         if (pose != null) {
@@ -216,7 +220,7 @@ public abstract class ShootOnTheMove extends fullTestNextFTC {
     private double predictedTicksPerSec() {
         double distance = shotDistanceIn();
         if (fit == null || Double.isNaN(distance)) return TeleOpConstants.SHOOT_TICKS_PER_SEC;
-        double speed = fit.speedAt(distance);
+        double speed = 0.97 * fit.speedAt(distance);
         return Double.isNaN(speed) ? TeleOpConstants.SHOOT_TICKS_PER_SEC : speed;
     }
 }

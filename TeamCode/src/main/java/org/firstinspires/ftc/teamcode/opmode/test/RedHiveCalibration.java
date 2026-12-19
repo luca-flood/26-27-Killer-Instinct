@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.opmode.test;
 
+import static org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants.RED_AUDIENCE_X_IN;
+import static org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants.RED_AUDIENCE_Y_IN;
+
 import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
@@ -18,8 +21,6 @@ import dev.nextftc.robot.opmode.NextTeleop;
 public final class RedHiveCalibration extends NextOpMode {
     private static final int PIPELINE = 3;
     private static final double CENTER_IN = TurretConstants.FIELD_SPAN_IN / 2.0;
-    private static final double HIVE_X = TurretConstants.RED_X_IN;
-    private static final double HIVE_Y = TurretConstants.RED_AUDIENCE_Y_IN;
     // Treat the existing HIVE target as the center of the Red Audience entry.
     // The entry faces lower Pedro Y. Project the nominal 12 in depth onto the field.
     private static final double CELL_HALF_WIDTH_IN = 10.0;
@@ -47,7 +48,7 @@ public final class RedHiveCalibration extends NextOpMode {
             pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, Constants.localizerConfig.name.get());
             PinpointLocalizer initialized = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
             initialized.setPose(new Pose(CENTER_IN, CENTER_IN,
-                    Math.atan2(HIVE_Y - CENTER_IN, HIVE_X - CENTER_IN)));
+                    Math.atan2(RED_AUDIENCE_Y_IN - CENTER_IN, RED_AUDIENCE_X_IN - CENTER_IN)));
             localizer = initialized;
         } catch (RuntimeException exception) {
             poseFault = exception.toString();
@@ -143,12 +144,14 @@ public final class RedHiveCalibration extends NextOpMode {
                 - sin * TurretConstants.PIVOT_LEFT_IN;
         double pivotY = pose.y() + sin * TurretConstants.PIVOT_FORWARD_IN
                 + cos * TurretConstants.PIVOT_LEFT_IN;
-        double inward = HIVE_Y - pivotY;
+        double hiveX = RED_AUDIENCE_X_IN;
+        double hiveY = RED_AUDIENCE_Y_IN;
+        double inward = hiveY - pivotY;
         if (inward <= 0.0) return null;
 
         // Aim at the back center when its sightline clears the entry. Otherwise keep
         // the entry crossing inside the opening and extend the ray to the first wall.
-        double shooterOffset = pivotX - HIVE_X;
+        double shooterOffset = pivotX - hiveX;
         double backCenterEntry = shooterOffset * CELL_DEPTH_IN / (inward + CELL_DEPTH_IN);
         double entryLimit = CELL_HALF_WIDTH_IN - 4.5;
         double entryOffset = Math.max(-entryLimit, Math.min(entryLimit, backCenterEntry));
@@ -156,12 +159,12 @@ public final class RedHiveCalibration extends NextOpMode {
         double backTime = CELL_DEPTH_IN / inward;
         double backOffset = entryOffset + lateral * backTime;
         if (Math.abs(backOffset) <= CELL_HALF_WIDTH_IN) {
-            return new WallTarget("Back", HIVE_X + backOffset, HIVE_Y + CELL_DEPTH_IN);
+            return new WallTarget("Back", hiveX + backOffset, hiveY + CELL_DEPTH_IN);
         }
         double sideOffset = Math.copySign(CELL_HALF_WIDTH_IN, lateral);
         double sideTime = (sideOffset - entryOffset) / lateral;
         return new WallTarget(lateral < 0 ? "Low-X side" : "High-X side",
-                HIVE_X + sideOffset, HIVE_Y + inward * sideTime);
+                hiveX + sideOffset, hiveY + inward * sideTime);
     }
 
     private void showPinpoint(Pose pose) {
@@ -170,7 +173,7 @@ public final class RedHiveCalibration extends NextOpMode {
             telemetry.addData("Pinpoint X / Y (in), heading (deg)", "%.2f / %.2f / %.2f",
                     pose.x(), pose.y(), Math.toDegrees(pose.heading()));
             telemetry.addData("Pinpoint distance to Red Audience HIVE (in)", "%.2f",
-                    Math.hypot(HIVE_X - pose.x(), HIVE_Y - pose.y()));
+                    Math.hypot(RED_AUDIENCE_X_IN - pose.x(), RED_AUDIENCE_Y_IN - pose.y()));
         } else {
             telemetry.addData("Pinpoint fault", poseFault);
         }

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 
@@ -23,6 +24,7 @@ public final class RobotConstants {
         public static final long AUTOSHOOT_FEED_MS = 2500;
     }
 
+    @Configurable
     public static final class TurretConstants {
         private TurretConstants() {}
 
@@ -34,10 +36,18 @@ public final class RobotConstants {
         public static final double BLUE_START_Y_IN = 45;
         public static final double START_HEADING_DEG = 0;
         public static final double BLUE_START_HEADING_DEG = 180;
-        public static final double RED_X_IN = 69.47;
-        public static final double RED_AUDIENCE_Y_IN = 60.4;
-        public static final double BLUE_X_IN = 96.18;
-        public static final double BLUE_AWAY_Y_IN = 75.48;
+
+        // Independent HIVE targets in Pedro field inches. Tune each side in Panels.
+        public static volatile double RED_AUDIENCE_X_IN = 68.00;
+        public static volatile double RED_AUDIENCE_Y_IN = 64.52;
+        public static volatile double RED_SCORING_X_IN = 64.50;
+        public static volatile double RED_SCORING_Y_IN = 79.48;
+
+        public static volatile double BLUE_AUDIENCE_X_IN = 88;
+        public static volatile double BLUE_AUDIENCE_Y_IN = 68.52;
+        public static volatile double BLUE_SCORING_X_IN = 78;
+        public static volatile double BLUE_SCORING_Y_IN = 75.48;
+
         // TODO: Measure pivot relative to the localization origin: forward / left.
         public static final double PIVOT_FORWARD_IN = 0.0;
         public static final double PIVOT_LEFT_IN = 0.0;
@@ -130,6 +140,11 @@ public final class RobotConstants {
         public static final Waypoint PARK_1_CONTROL_1 = new Waypoint(139.75, 80.6019, 0);
         public static final Waypoint PARK_1_CONTROL_2 = new Waypoint(109.5623, 42.3533, 0);
         public static final Waypoint PARK_1 = new Waypoint(142, 45, 180);
+
+        // Park-only auto: start in the blue-side corner, then drive straight to PARK_1.
+        // The red version is the same point turned half a turn around the field center.
+        public static final Waypoint PARK_AUTO_START = new Waypoint(134, 8.5, 180);
+        public static final Waypoint PARK_2_Left = new Waypoint(132, 18.5, 180);
 
         // Park 2: from the second scoring spot.
         public static final Waypoint PARK_2_START = new Waypoint(81, 9, 90);

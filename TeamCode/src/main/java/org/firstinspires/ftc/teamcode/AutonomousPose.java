@@ -2,31 +2,44 @@ package org.firstinspires.ftc.teamcode;
 
 import com.pedropathing.math.Pose;
 
-/** Holds the latest autonomous field pose for the next TeleOp in this Robot Controller process. */
+import org.firstinspires.ftc.teamcode.Mechanism.Turret;
+
+/** One-use handoff to the next TeleOp in this Robot Controller process. */
 public final class AutonomousPose {
-    private static Pose pendingPose;
-    private static boolean pendingBlueAlliance;
+    private static AutonomousPose pending;
 
-    private AutonomousPose() {}
+    private final boolean blueAlliance;
+    /** Last valid field pose, or null if odometry never reported one. */
+    public final Pose pose;
+    /** Clockwise from robot forward, including the encoder offset, or null if unavailable. */
+    public final Double turretClockwiseDeg;
 
-    public static synchronized void save(Pose pose, boolean blueAlliance) {
-        // A pose at the exact field corner means odometry never reported a position, not that
-        // the robot is there. Keep the last good pose (or none) so teleop uses its default.
-        if (!Double.isFinite(pose.x()) || !Double.isFinite(pose.y())
-                || Math.hypot(pose.x(), pose.y()) < 0.5) {
-            return;
-        }
-        pendingPose = new Pose(pose.x(), pose.y(), pose.heading());
-        pendingBlueAlliance = blueAlliance;
+    private AutonomousPose(Pose pose, boolean blueAlliance, Double turretClockwiseDeg) {
+        this.pose = pose;
+        this.blueAlliance = blueAlliance;
+        this.turretClockwiseDeg = turretClockwiseDeg;
     }
 
-    public static synchronized Pose take(boolean blueAlliance) {
-        Pose pose = pendingBlueAlliance == blueAlliance ? pendingPose : null;
-        pendingPose = null;
-        return pose;
+    public static synchronized void save(Pose pose, boolean blueAlliance, double turretClockwiseDeg) {
+        AutonomousPose last = pending != null && pending.blueAlliance == blueAlliance ? pending : null;
+        // A missing or (0,0) odometry reading must not discard a newer turret measurement.
+        Pose fieldPose = last == null ? null : last.pose;
+        if (pose != null && Double.isFinite(pose.x()) && Double.isFinite(pose.y())
+                && Double.isFinite(pose.heading()) && Math.hypot(pose.x(), pose.y()) >= 0.5) {
+            fieldPose = new Pose(pose.x(), pose.y(), pose.heading());
+        }
+        Double angle = last == null ? null : last.turretClockwiseDeg;
+        if (Turret.canInitializeAt(turretClockwiseDeg)) angle = turretClockwiseDeg;
+        pending = fieldPose == null && angle == null ? null : new AutonomousPose(fieldPose, blueAlliance, angle);
+    }
+
+    public static synchronized AutonomousPose take(boolean blueAlliance) {
+        AutonomousPose saved = pending;
+        pending = null;
+        return saved != null && saved.blueAlliance == blueAlliance ? saved : null;
     }
 
     public static synchronized void clear() {
-        pendingPose = null;
+        pending = null;
     }
 }

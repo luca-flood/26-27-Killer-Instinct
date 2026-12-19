@@ -32,9 +32,8 @@ public abstract class fullTestNextFTC extends NextOpMode {
 
     private final KillerInstinctRobot robot;
     private final boolean blueAlliance;
-    private final boolean seededFromAuto;
-    /** The pose handed to the odometry at construction, kept so telemetry can show it. */
-    private String seedDescription = "none";
+    private final String seedDescription;
+    private final String turretStartDescription;
     private PinpointLocalizer turretOdometry;
     private Pose lastPose;
     private String turretPoseFault = "";
@@ -52,18 +51,23 @@ public abstract class fullTestNextFTC extends NextOpMode {
         });
         this.robot = robot;
         this.blueAlliance = blueAlliance;
-        Pose autonomousPose = AutonomousPose.take(blueAlliance);
-        seededFromAuto = autonomousPose != null;
-        if (seededFromAuto) {
-            seedDescription = String.format("%.1f, %.1f, %.0f deg", autonomousPose.x(), autonomousPose.y(),
-                    Math.toDegrees(autonomousPose.heading()));
+        AutonomousPose saved = AutonomousPose.take(blueAlliance);
+        Pose autonomousPose = saved == null ? null : saved.pose;
+        seedDescription = autonomousPose == null ? "Alliance default"
+                : String.format("Autonomous (%.1f, %.1f, %.0f deg)", autonomousPose.x(), autonomousPose.y(),
+                        Math.toDegrees(autonomousPose.heading()));
+        if (saved != null && saved.turretClockwiseDeg != null) {
+            robot.turret.initializeAt(hardwareMap, saved.turretClockwiseDeg);
+            turretStartDescription = String.format("Autonomous (%.1f deg CW)", saved.turretClockwiseDeg);
+        } else {
+            robot.turret.initializeForward(hardwareMap);
+            turretStartDescription = "Forward (0 deg)";
         }
-        robot.turret.initializeForward(hardwareMap);
         robot.limelight.configure(hardwareMap, blueAlliance ? LIMELIGHT_BLUE_PIPELINE : LIMELIGHT_RED_PIPELINE);
         try {
             // Pose-only localizer: do not construct a Follower that can stop the drive motors.
             turretOdometry = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
-            turretOdometry.setPose(seededFromAuto ? autonomousPose : new Pose(
+            turretOdometry.setPose(autonomousPose != null ? autonomousPose : new Pose(
                     blueAlliance ? TurretConstants.BLUE_START_X_IN : TurretConstants.START_X_IN,
                     blueAlliance ? TurretConstants.BLUE_START_Y_IN : TurretConstants.START_Y_IN,
                     Math.toRadians(blueAlliance ? TurretConstants.BLUE_START_HEADING_DEG
@@ -78,10 +82,11 @@ public abstract class fullTestNextFTC extends NextOpMode {
     public void disabledPeriodic() {
         robot.turret.stop();
         if (turretPoseFault.isEmpty()) {
-            telemetry.addData("Starting pose", seededFromAuto ? "Autonomous (" + seedDescription + ")" : "Alliance default");
+            telemetry.addData("Starting pose", seedDescription);
         }
+        telemetry.addData("Starting turret", turretStartDescription);
         if (verboseTelemetry()) {
-            telemetry.addLine("Turret forward zero captured at INIT. Tracking begins at START.");
+            telemetry.addLine("Turret tracking begins at START.");
         }
         updateTurret(false);
         telemetry.update();
@@ -147,8 +152,9 @@ public abstract class fullTestNextFTC extends NextOpMode {
 //        telemetry.addData("Flower target position", "%.2f", robot.flower.getRightPosition());
         }
         if (turretPoseFault.isEmpty()) {
-            telemetry.addData("Starting pose", seededFromAuto ? "Autonomous (" + seedDescription + ")" : "Alliance default");
+            telemetry.addData("Starting pose", seedDescription);
         }
+        telemetry.addData("Starting turret", turretStartDescription);
         telemetry.addData("Limelight", robot.limelight.frameStatus());
         if (!relocalizeMessage.isEmpty()) telemetry.addData("Relocalize (X)", relocalizeMessage);
         telemetry.update();
@@ -185,7 +191,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
         telemetry.addData("Turret alliance", blueAlliance ? "BLUE" : "RED");
         if (aim != null) {
             telemetry.addData("Turret center-zone hold", aim.centerZone);
-            telemetry.addData("Turret target", "%s (%.2f, %.2f)", aim.away ? "Away" : "Audience", aim.targetX, aim.targetY);
+            telemetry.addData("Turret target", "%s (%.2f, %.2f)", aim.away ? "Scoring" : "Audience", aim.targetX, aim.targetY);
             telemetry.addData("Turret aim reachable", aim.reachable);
             telemetry.addData("Turret requested / limited deg", "%.1f / %.1f",
                     Math.toDegrees(aim.requestedRad), Math.toDegrees(aim.limitedRad));
