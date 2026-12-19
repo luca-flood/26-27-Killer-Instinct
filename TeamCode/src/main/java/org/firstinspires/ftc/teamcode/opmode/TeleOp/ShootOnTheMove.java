@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.Mechanism.Turret;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.RobotConstants.TeleOpConstants;
+import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 import org.firstinspires.ftc.teamcode.util.ShooterFit;
 
 import java.io.IOException;
@@ -59,6 +60,10 @@ public final class ShootOnTheMove extends fullTestNextFTC {
     public ShootOnTheMove(KillerInstinctRobot robot) {
         super(robot, true);
         this.robot = robot;
+        setOdometryPose(new Pose(
+                TurretConstants.REGRESSION_START_X_IN,
+                TurretConstants.REGRESSION_START_Y_IN,
+                Math.toRadians(TurretConstants.BLUE_START_HEADING_DEG)));
         ShooterFit loaded = null;
         String problem = "";
         try {
