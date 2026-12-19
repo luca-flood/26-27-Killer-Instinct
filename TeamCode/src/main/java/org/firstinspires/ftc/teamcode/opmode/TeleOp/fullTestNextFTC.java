@@ -25,6 +25,9 @@ import dev.nextftc.robot.opmode.OpModeHook;
 import dev.nextftc.robot.triggers.CommandGamepad;
 
 public abstract class fullTestNextFTC extends NextOpMode {
+    /** Same pipelines AllianceAuto uses. */
+    private static final int LIMELIGHT_BLUE_PIPELINE = 3;
+    private static final int LIMELIGHT_RED_PIPELINE = 4;
 
 
     private final KillerInstinctRobot robot;
@@ -35,17 +38,22 @@ public abstract class fullTestNextFTC extends NextOpMode {
     private String turretPoseFault = "";
     private Boolean blockerBlocked;
     private boolean turretTracking = true;
+    private String relocalizeMessage = "";
 
 
     protected fullTestNextFTC(KillerInstinctRobot robot, boolean blueAlliance) {
         super(robot, new OpModeHook() {
-            @Override public void afterEnd() { robot.turret.stop(); }
+            @Override public void afterEnd() {
+                robot.turret.stop();
+                robot.limelight.close();
+            }
         });
         this.robot = robot;
         this.blueAlliance = blueAlliance;
         Pose autonomousPose = AutonomousPose.take(blueAlliance);
         seededFromAuto = autonomousPose != null;
         robot.turret.initializeForward(hardwareMap);
+        robot.limelight.configure(hardwareMap, blueAlliance ? LIMELIGHT_BLUE_PIPELINE : LIMELIGHT_RED_PIPELINE);
         try {
             // Pose-only localizer: do not construct a Follower that can stop the drive motors.
             turretOdometry = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
@@ -77,6 +85,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
     public void start() {
         blockerBlocked = true;
         robot.blocker.block().schedule();
+        robot.limelight.start();
         robot.drivetrain.drive(gamepad1, gamepad2).schedule();
 
         configureDriverControls(new CommandGamepad(gamepad1));
@@ -91,6 +100,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
         driver.a().onTrue(lazy(this::autoshoot));
         driver.b().onTrue(instant(() -> turretTracking = !turretTracking));
         driver.y().onTrue(robot.blocker.allowFeed());
+        driver.x().onTrue(instant(this::relocalizeFromHive));
 
         Command updateShooter = lazy(this::shooterCommand);
         driver.rightTrigger().isOver(TeleOpConstants.TRIGGER_THRESHOLD).onChange(updateShooter);
@@ -130,6 +140,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
             }
 //        telemetry.addData("Flower target position", "%.2f", robot.flower.getRightPosition());
         }
+        if (!relocalizeMessage.isEmpty()) telemetry.addData("Relocalize (X)", relocalizeMessage);
         telemetry.update();
     }
 
@@ -177,6 +188,33 @@ public abstract class fullTestNextFTC extends NextOpMode {
 
     protected void aimTurret(Turret turret, Pose pose, Velocity velocity, boolean blue) {
         turret.aimAt(pose, blue);
+    }
+
+    /**
+     * X button: replaces the odometry pose with the Limelight HIVE-solver pose, but only when a
+     * fresh, valid solution is available. Otherwise the pose is left alone and the reason shown.
+     */
+    private void relocalizeFromHive() {
+        if (turretOdometry == null || !turretPoseFault.isEmpty()) {
+            relocalizeMessage = "Failed: odometry unavailable";
+            return;
+        }
+        robot.limelight.readPose(reading -> {
+            if (reading.pose == null || !robot.limelight.hasBlueScoringObservation()) {
+                relocalizeMessage = "Failed: " + reading.status;
+                return;
+            }
+            try {
+                turretOdometry.setPose(reading.pose);
+                lastPose = reading.pose;
+                relocalizeMessage = String.format("Set to %.1f, %.1f, %.0f deg",
+                        reading.pose.x(), reading.pose.y(), Math.toDegrees(reading.pose.heading()));
+            } catch (RuntimeException exception) {
+                turretPoseFault = exception.toString();
+                robot.turret.stop();
+                relocalizeMessage = "Failed: " + exception.getMessage();
+            }
+        }).start();
     }
 
     /** Latest field pose from the turret odometry, or null if it is unavailable or faulted. */
