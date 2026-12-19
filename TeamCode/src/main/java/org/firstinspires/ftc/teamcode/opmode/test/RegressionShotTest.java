@@ -2,16 +2,13 @@ package org.firstinspires.ftc.teamcode.opmode.test;
 
 import com.pedropathing.math.Pose;
 
-import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.RobotConstants.TeleOpConstants;
 import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 import org.firstinspires.ftc.teamcode.opmode.TeleOp.fullTestNextFTC;
+import org.firstinspires.ftc.teamcode.util.ShooterFit;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
 
 /**
@@ -28,34 +25,11 @@ import java.io.IOException;
  * speeds, and telemetry says so.
  */
 public abstract class RegressionShotTest extends fullTestNextFTC {
-    private static final String FIT_FILE = "shooter_regression_fit.txt";
-    /**
-     * Safety limits on the predicted speed. A fit extrapolated far outside the distances it was
-     * collected at can ask for a speed the flywheel should never see. Adjust to your shooter.
-     */
-    private static final double MIN_TICKS_PER_SEC = 800;
-    private static final double MAX_TICKS_PER_SEC = 2000;
     /** Re-command the flywheel while the trigger is held only when the target moves this much. */
     private static final double RECOMMAND_THRESHOLD_TICKS_PER_SEC = 10;
 
-    /** A saved line: speed = slope * distance + intercept. */
-    private static final class Fit {
-        final double slope;
-        final double intercept;
-        final double rSquared;
-        final int samples;
-
-        Fit(double slope, double intercept, double rSquared, int samples) {
-            this.slope = slope;
-            this.intercept = intercept;
-            this.rSquared = rSquared;
-            this.samples = samples;
-        }
-    }
-
     private final KillerInstinctRobot robot;
-    private final File fitFile;
-    private final Fit fit;
+    private final ShooterFit fit;
     private final String fitProblem;
     private double lastCommandedTicksPerSec = Double.NaN;
 
@@ -67,12 +41,11 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
                 TurretConstants.REGRESSION_START_Y_IN,
                 Math.toRadians(blueAlliance ? TurretConstants.BLUE_START_HEADING_DEG
                         : TurretConstants.START_HEADING_DEG)));
-        fitFile = AppUtil.getInstance().getSettingsFile(FIT_FILE);
 
-        Fit loaded = null;
+        ShooterFit loaded = null;
         String problem = "";
         try {
-            loaded = readFit(fitFile);
+            loaded = ShooterFit.loadSaved();
             if (loaded == null) problem = "No fit file yet. Run a Shooter Regression OpMode first.";
         } catch (IOException | RuntimeException exception) {
             problem = "Could not read fit: " + exception.getMessage();
@@ -141,7 +114,7 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
     private String describePrediction(double distance) {
         if (fit == null) return String.format("%.0f ticks/s (fixed)", TeleOpConstants.SHOOT_TICKS_PER_SEC);
         if (Double.isNaN(distance)) return String.format("%.0f ticks/s (fixed, no pose)", TeleOpConstants.SHOOT_TICKS_PER_SEC);
-        double raw = fit.slope * distance + fit.intercept;
+        double raw = fit.rawSpeedAt(distance);
         double used = predictedTicksPerSec();
         return raw == used
                 ? String.format("%.0f ticks/s", used)
@@ -152,9 +125,8 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
     private double predictedTicksPerSec() {
         double distance = currentDistanceIn();
         if (fit == null || Double.isNaN(distance)) return TeleOpConstants.SHOOT_TICKS_PER_SEC;
-        double speed = fit.slope * distance + fit.intercept;
-        if (!Double.isFinite(speed)) return TeleOpConstants.SHOOT_TICKS_PER_SEC;
-        return Math.max(MIN_TICKS_PER_SEC, Math.min(MAX_TICKS_PER_SEC, speed));
+        double speed = fit.speedAt(distance);
+        return Double.isNaN(speed) ? TeleOpConstants.SHOOT_TICKS_PER_SEC : speed;
     }
 
     /** Distance from the turret pivot to the goal for the current pose, or NaN without a pose. */
@@ -162,31 +134,5 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
         Pose pose = robotPose();
         if (pose == null) return Double.NaN;
         return TurretKinematics.distanceToTarget(pose.x(), pose.y(), pose.heading(), isBlueAlliance());
-    }
-
-    /** Reads slope, intercept, r_squared and samples; returns null when the file does not exist. */
-    private static Fit readFit(File file) throws IOException {
-        if (!file.exists()) return null;
-        double slope = Double.NaN, intercept = Double.NaN, rSquared = Double.NaN;
-        int samples = 0;
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                String[] parts = line.trim().split("=");
-                if (parts.length != 2) continue;
-                String value = parts[1].trim();
-                switch (parts[0].trim()) {
-                    case "slope": slope = Double.parseDouble(value); break;
-                    case "intercept": intercept = Double.parseDouble(value); break;
-                    case "r_squared": rSquared = Double.parseDouble(value); break;
-                    case "samples": samples = Integer.parseInt(value); break;
-                    default: break;
-                }
-            }
-        }
-        if (!Double.isFinite(slope) || !Double.isFinite(intercept)) {
-            throw new IllegalArgumentException("fit file is missing a slope or intercept");
-        }
-        return new Fit(slope, intercept, rSquared, samples);
     }
 }
