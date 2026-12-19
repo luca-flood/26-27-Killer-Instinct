@@ -26,10 +26,10 @@ import dev.nextftc.robot.triggers.CommandGamepad;
  *
  * It is the normal teleop plus a recorder, with only the regression telemetry on screen.
  * Drive to a spot, use dpad up/down to change the flywheel speed until shots land, hold the
- * right trigger to spin up, then press X to log the sample. The equation updates after every
+ * right trigger to spin up, then press Dpad right to log the sample. The equation updates after every
  * change, so there is no separate "run" step.
  *
- *   X          record a sample (distance, target speed, measured speed) to the CSV file
+ *   Dpad right record a sample (distance, target speed, measured speed) to the CSV file
  *   Dpad up    target speed + step
  *   Dpad down  target speed - step
  *   Dpad left  delete the last recorded sample
@@ -88,7 +88,7 @@ public abstract class ShooterRegression extends fullTestNextFTC {
     public void start() {
         super.start();
         CommandGamepad pad = new CommandGamepad(gamepad1);
-        pad.x().onTrue(instant(this::recordSample));
+        pad.dpadRight().onTrue(instant(this::recordSample));
         pad.dpadUp().onTrue(instant(() -> adjustTarget(VELOCITY_STEP_TICKS_PER_SEC)));
         pad.dpadDown().onTrue(instant(() -> adjustTarget(-VELOCITY_STEP_TICKS_PER_SEC)));
         pad.dpadLeft().onTrue(instant(this::deleteLastSample));
@@ -108,7 +108,7 @@ public abstract class ShooterRegression extends fullTestNextFTC {
         telemetry.addData("Target speed (dpad up/down)", "%.0f ticks/s", targetTicksPerSec);
         telemetry.addData("Measured speed", "%.0f ticks/s", robot.shooter.getRightVelocityTicksPerSecond());
         double distance = currentDistanceIn();
-        telemetry.addData("Distance to goal (X records)",
+        telemetry.addData("Distance to goal (Dpad right records)",
                 Double.isNaN(distance) ? "no pose" : String.format("%.1f in", distance));
         telemetry.addData("Last action", message);
     }
