@@ -33,6 +33,8 @@ public abstract class fullTestNextFTC extends NextOpMode {
     private final KillerInstinctRobot robot;
     private final boolean blueAlliance;
     private final boolean seededFromAuto;
+    /** The pose handed to the odometry at construction, kept so telemetry can show it. */
+    private String seedDescription = "none";
     private PinpointLocalizer turretOdometry;
     private Pose lastPose;
     private String turretPoseFault = "";
@@ -52,6 +54,10 @@ public abstract class fullTestNextFTC extends NextOpMode {
         this.blueAlliance = blueAlliance;
         Pose autonomousPose = AutonomousPose.take(blueAlliance);
         seededFromAuto = autonomousPose != null;
+        if (seededFromAuto) {
+            seedDescription = String.format("%.1f, %.1f, %.0f deg", autonomousPose.x(), autonomousPose.y(),
+                    Math.toDegrees(autonomousPose.heading()));
+        }
         robot.turret.initializeForward(hardwareMap);
         robot.limelight.configure(hardwareMap, blueAlliance ? LIMELIGHT_BLUE_PIPELINE : LIMELIGHT_RED_PIPELINE);
         try {
@@ -72,7 +78,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
     public void disabledPeriodic() {
         robot.turret.stop();
         if (turretPoseFault.isEmpty()) {
-            telemetry.addData("Starting pose", seededFromAuto ? "Autonomous" : "Alliance default");
+            telemetry.addData("Starting pose", seededFromAuto ? "Autonomous (" + seedDescription + ")" : "Alliance default");
         }
         if (verboseTelemetry()) {
             telemetry.addLine("Turret forward zero captured at INIT. Tracking begins at START.");
@@ -141,7 +147,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
 //        telemetry.addData("Flower target position", "%.2f", robot.flower.getRightPosition());
         }
         if (turretPoseFault.isEmpty()) {
-            telemetry.addData("Starting pose", seededFromAuto ? "Autonomous" : "Alliance default");
+            telemetry.addData("Starting pose", seededFromAuto ? "Autonomous (" + seedDescription + ")" : "Alliance default");
         }
         if (!relocalizeMessage.isEmpty()) telemetry.addData("Relocalize (X)", relocalizeMessage);
         telemetry.update();
