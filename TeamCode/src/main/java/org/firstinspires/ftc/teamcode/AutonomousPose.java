@@ -10,6 +10,12 @@ public final class AutonomousPose {
     private AutonomousPose() {}
 
     public static synchronized void save(Pose pose, boolean blueAlliance) {
+        // A pose at the exact field corner means odometry never reported a position, not that
+        // the robot is there. Keep the last good pose (or none) so teleop uses its default.
+        if (!Double.isFinite(pose.x()) || !Double.isFinite(pose.y())
+                || Math.hypot(pose.x(), pose.y()) < 0.5) {
+            return;
+        }
         pendingPose = new Pose(pose.x(), pose.y(), pose.heading());
         pendingBlueAlliance = blueAlliance;
     }
