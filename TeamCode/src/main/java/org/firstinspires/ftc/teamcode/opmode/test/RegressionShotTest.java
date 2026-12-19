@@ -16,7 +16,8 @@ import java.io.IOException;
 
 /**
  * Teleop that sets the flywheel speed from the distance to the goal, using the line saved by the
- * Shooter Regression OpModes (speed = slope * distance + intercept).
+ * Shooter Regression OpModes (speed = slope * distance + intercept). Like those OpModes, it
+ * starts at the regression start position, not the normal teleop start.
  *
  * It is the normal teleop with one change: the right trigger and the A-button autoshoot use the
  * predicted speed for the current distance instead of a fixed number. While the right trigger is
@@ -53,7 +54,6 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
     }
 
     private final KillerInstinctRobot robot;
-    private final LimelightStartSeeder startSeeder;
     private final File fitFile;
     private final Fit fit;
     private final String fitProblem;
@@ -67,8 +67,6 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
                 TurretConstants.REGRESSION_START_Y_IN,
                 Math.toRadians(blueAlliance ? TurretConstants.BLUE_START_HEADING_DEG
                         : TurretConstants.START_HEADING_DEG)));
-        startSeeder = new LimelightStartSeeder(robot, hardwareMap, blueAlliance,
-                "Regression default (field center)", this::setOdometryPose);
         fitFile = AppUtil.getInstance().getSettingsFile(FIT_FILE);
 
         Fit loaded = null;
@@ -100,10 +98,7 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
 
     @Override
     public void disabledPeriodic() {
-        startSeeder.poll();
         showShotTelemetry();
-        telemetry.addData("Start position from", startSeeder.source());
-        telemetry.addData("Limelight status", startSeeder.status());
         super.disabledPeriodic();
     }
 
@@ -112,12 +107,6 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
         followDistanceWhileShooting();
         showShotTelemetry();
         super.periodic();
-    }
-
-    @Override
-    public void end() {
-        startSeeder.close();
-        super.end();
     }
 
     /** While the right trigger is held, keep the flywheel on the speed for the current distance. */

@@ -53,19 +53,16 @@ public abstract class ShooterRegression extends fullTestNextFTC {
     private String equation = "";
     private String fitQuality = "";
     private String message = "Ready";
-    private final LimelightStartSeeder startSeeder;
 
     protected ShooterRegression(KillerInstinctRobot robot, boolean blueAlliance) {
         super(robot, blueAlliance);
         this.robot = robot;
-        // Default start for regression testing; a valid Limelight pose replaces it during INIT.
+        // Start position for regression testing, separate from the teleop and auto starts.
         setOdometryPose(new Pose(
                 TurretConstants.REGRESSION_START_X_IN,
                 TurretConstants.REGRESSION_START_Y_IN,
                 Math.toRadians(blueAlliance ? TurretConstants.BLUE_START_HEADING_DEG
                         : TurretConstants.START_HEADING_DEG)));
-        startSeeder = new LimelightStartSeeder(robot, hardwareMap, blueAlliance,
-                "Regression default (field center)", this::setOdometryPose);
         samplesFile = AppUtil.getInstance().getSettingsFile(SAMPLES_FILE);
         fitFile = AppUtil.getInstance().getSettingsFile(FIT_FILE);
         try {
@@ -87,24 +84,11 @@ public abstract class ShooterRegression extends fullTestNextFTC {
         return false;
     }
 
-    /**
-     * During INIT, keep the odometry pose set to the Limelight's hive-corrected pose whenever
-     * it has a valid one. Once the match starts the odometry takes over on its own.
-     */
     @Override
     public void disabledPeriodic() {
-        startSeeder.poll();
         showRegressionTelemetry();
-        telemetry.addData("Start position from", startSeeder.source());
-        telemetry.addData("Limelight status", startSeeder.status());
         telemetry.addData("Samples file", samplesFile.getAbsolutePath());
         super.disabledPeriodic();
-    }
-
-    @Override
-    public void end() {
-        startSeeder.close();
-        super.end();
     }
 
     @Override
