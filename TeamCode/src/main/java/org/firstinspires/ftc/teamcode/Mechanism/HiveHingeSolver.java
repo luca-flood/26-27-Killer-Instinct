@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.Mechanism;
 
+import java.util.Locale;
+
 /** Converts a MegaTag1 pose from one flat HIVE reference map into the field frame. */
 final class HiveHingeSolver {
     // Geometry and acceptance limits from BluePower's derivation:
@@ -20,18 +22,22 @@ final class HiveHingeSolver {
 
     static final class Result {
         final Status status;
+        final String rejectionReason;
         final double hiveAngleRad;
         final double correctedXIn;
         final double correctedYIn;
         final double correctedYawRad;
+        final double orientationXIn;
 
-        private Result(Status status, double hiveAngleRad, double correctedXIn,
-                       double correctedYIn, double correctedYawRad) {
+        private Result(Status status, String rejectionReason, double hiveAngleRad, double correctedXIn,
+                       double correctedYIn, double correctedYawRad, double orientationXIn) {
             this.status = status;
+            this.rejectionReason = rejectionReason;
             this.hiveAngleRad = hiveAngleRad;
             this.correctedXIn = correctedXIn;
             this.correctedYIn = correctedYIn;
             this.correctedYawRad = correctedYawRad;
+            this.orientationXIn = orientationXIn;
         }
 
         boolean isValid() {
@@ -47,17 +53,27 @@ final class HiveHingeSolver {
         if (!Double.isFinite(rawXIn) || !Double.isFinite(rawYIn) || !Double.isFinite(rawZIn)
                 || !Double.isFinite(rawYawRad) || !Double.isFinite(rawPitchRad)
                 || !Double.isFinite(rawRollRad)) {
-            return rejected(Status.NON_FINITE_POSE);
+            return rejected(Status.NON_FINITE_POSE, "Invalid MT1 position or orientation");
         }
 
         // Solve x' sin(phi) + (z' - h) cos(phi) = -h using phase and radius.
         double hingeRelativeZ = rawZIn - HINGE_HEIGHT_IN;
         double radius = Math.hypot(rawXIn, hingeRelativeZ);
         if (!Double.isFinite(radius)) {
-            return rejected(Status.NON_FINITE_POSE);
+            return rejected(Status.NON_FINITE_POSE, "Invalid hinge distance");
         }
+        // The measured up vector gives a tilt estimate independent of the floor constraint.
+        double cosRawYaw = Math.cos(rawYawRad);
+        double cosRawPitch = Math.cos(rawPitchRad);
+        double upX = cosRawYaw * Math.sin(rawPitchRad) * Math.cos(rawRollRad)
+                + Math.sin(rawYawRad) * Math.sin(rawRollRad);
+        double upZ = cosRawPitch * Math.cos(rawRollRad);
+        double observedTilt = Math.atan2(upX, upZ);
+        double orientationX = Math.cos(observedTilt) * rawXIn - Math.sin(observedTilt) * hingeRelativeZ;
         if (radius + EPSILON < HINGE_HEIGHT_IN) {
-            return rejected(Status.NO_FLOOR_INTERSECTION);
+            String reason = String.format(Locale.US, "Floor gap %.2f in, using orientation", HINGE_HEIGHT_IN - radius);
+            return new Result(Status.NO_FLOOR_INTERSECTION, reason, Double.NaN,
+                    orientationX, rawYIn, Double.NaN, orientationX);
         }
 
         double phase = Math.atan2(hingeRelativeZ, rawXIn);
@@ -67,48 +83,43 @@ final class HiveHingeSolver {
         boolean rootFits = Math.abs(root) <= MAX_TILT_RAD + EPSILON;
         boolean otherFits = Math.abs(otherRoot) <= MAX_TILT_RAD + EPSILON;
         if (!rootFits && !otherFits) {
-            return rejected(Status.TILT_OUT_OF_RANGE);
+            double minTilt = Math.min(Math.abs(root), Math.abs(otherRoot));
+            return rejected(Status.TILT_OUT_OF_RANGE, String.format(Locale.US,
+                    "HIVE tilt %.1f° exceeds %.0f°", Math.toDegrees(minTilt), Math.toDegrees(MAX_TILT_RAD)));
         }
 
-        double cosRawYaw = Math.cos(rawYawRad);
-        double cosRawPitch = Math.cos(rawPitchRad);
         double phi = rootFits ? root : otherRoot;
-        if (rootFits && otherFits) {
-            // Both roots put the robot on the floor. Its measured up vector should
-            // point along (sin(phi), 0, cos(phi)), even when facing along the hinge.
-            double upX = cosRawYaw * Math.sin(rawPitchRad) * Math.cos(rawRollRad)
-                    + Math.sin(rawYawRad) * Math.sin(rawRollRad);
-            double upZ = cosRawPitch * Math.cos(rawRollRad);
-            double observedTilt = Math.atan2(upX, upZ);
-            if (Math.abs(wrap(otherRoot - observedTilt)) < Math.abs(wrap(root - observedTilt))) {
-                phi = otherRoot;
-            }
+        if (rootFits && otherFits && Math.abs(wrap(otherRoot - observedTilt)) < Math.abs(wrap(root - observedTilt))) {
+            phi = otherRoot;
         }
 
         double cosPhi = Math.cos(phi);
         double sinPhi = Math.sin(phi);
-        double expectedPitch = Math.atan2(sinPhi * cosRawYaw, cosPhi);
-        if (Math.abs(wrap(rawPitchRad - expectedPitch)) > MAX_PITCH_ERROR_RAD) {
-            return rejected(Status.PITCH_MISMATCH);
-        }
-
         double correctedX = cosPhi * rawXIn - sinPhi * hingeRelativeZ;
         if (!Double.isFinite(correctedX)) {
-            return rejected(Status.NON_FINITE_POSE);
+            return rejected(Status.NON_FINITE_POSE, "Invalid corrected X");
+        }
+        double expectedPitch = Math.atan2(sinPhi * cosRawYaw, cosPhi);
+        double pitchError = Math.abs(wrap(rawPitchRad - expectedPitch));
+        if (pitchError > MAX_PITCH_ERROR_RAD) {
+            String reason = String.format(Locale.US, "Pitch %.1f°, expected %.1f° (±%.0f°)",
+                    Math.toDegrees(rawPitchRad), Math.toDegrees(expectedPitch), Math.toDegrees(MAX_PITCH_ERROR_RAD));
+            return new Result(Status.PITCH_MISMATCH, reason, Double.NaN, correctedX, rawYIn,
+                    Double.NaN, orientationX);
         }
         // Rotate the robot's forward vector by -phi before extracting its planar heading.
         double forwardX = cosPhi * cosRawYaw * cosRawPitch + sinPhi * Math.sin(rawPitchRad);
         double forwardY = Math.sin(rawYawRad) * cosRawPitch;
         if (Math.hypot(forwardX, forwardY) < EPSILON) {
-            return rejected(Status.UNDEFINED_HEADING);
+            return rejected(Status.UNDEFINED_HEADING, "Unable to determine heading");
         }
 
-        return new Result(Status.SOLVED, -phi, correctedX, rawYIn,
-                Math.atan2(forwardY, forwardX));
+        return new Result(Status.SOLVED, null, -phi, correctedX, rawYIn,
+                Math.atan2(forwardY, forwardX), orientationX);
     }
 
-    private static Result rejected(Status status) {
-        return new Result(status, Double.NaN, Double.NaN, Double.NaN, Double.NaN);
+    private static Result rejected(Status status, String reason) {
+        return new Result(status, reason, Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN);
     }
 
     private static double wrap(double angle) {

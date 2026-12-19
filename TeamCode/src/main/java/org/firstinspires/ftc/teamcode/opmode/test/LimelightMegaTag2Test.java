@@ -7,7 +7,6 @@ import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
-import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.util.RobotLog;
 
@@ -38,7 +37,6 @@ public final class LimelightMegaTag2Test extends NextOpMode {
     private final Follower follower;
     private final Command drive;
     private final Command readPose;
-    private final Command checkTip;
 
     public LimelightMegaTag2Test(KillerInstinctRobot robot) {
         super(robot, new OpModeHook() {
@@ -51,7 +49,6 @@ public final class LimelightMegaTag2Test extends NextOpMode {
         follower = initFollower();
         drive = robot.drivetrain.drive(gamepad1, gamepad2);
         readPose = robot.limelight.readPose(this::showLimelight);
-        checkTip = robot.limelight.checkTip(status -> telemetry.addData("HIVE", status));
         telemetry.setMsTransmissionInterval(100);
         robot.limelight.configure(hardwareMap, LIMELIGHT_PIPELINE);
     }
@@ -84,8 +81,6 @@ public final class LimelightMegaTag2Test extends NextOpMode {
             showPose("Pinpoint odo (in / deg)", follower.pose());
         }
         readPose.schedule();
-        checkTip.schedule();
-        telemetry.addData("Red Audience Tipped", robot.limelight.CheckTipRedAudiance());
         telemetry.update();
     }
 
@@ -107,17 +102,13 @@ public final class LimelightMegaTag2Test extends NextOpMode {
     }
 
     private void showLimelight(Limelight.PoseReading reading) {
-        Vector2D raw = reading.rawPedroXYIn();
+        telemetry.addData("AprilTags", reading.tagIds.isEmpty() ? "None" : reading.tagIds.toString());
         if (reading.pose != null) {
             telemetry.addData("Limelight corrected (Pedro in)", "X %.2f  Y %.2f",
                     reading.pose.x(), reading.pose.y());
         } else {
-            telemetry.addData("Limelight corrected (Pedro in)", raw == null ? reading.status : "Unavailable");
+            telemetry.addData("Limelight corrected (Pedro in)", "Unavailable");
         }
-        if (raw != null) {
-            telemetry.addData("Limelight raw (Pedro in)", "X %.2f  Y %.2f", raw.x(), raw.y());
-        }
-        telemetry.addData("AprilTags", reading.tagIds.isEmpty() ? "None" : reading.tagIds.toString());
     }
 
     private void showPose(String label, Pose pose) {

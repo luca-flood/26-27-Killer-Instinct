@@ -57,14 +57,28 @@ public final class Limelight implements Mechanism, AutoCloseable {
         public final Vector2D rawXYIn;
         /** Corrected Pedro pose in inches and radians, or null when unavailable. */
         public final Pose pose;
+        /** Display-only Pedro X/Y when a pitch or floor check failed. */
+        public final Vector2D estimatedPedroXYIn;
+        /** Independent comparison for pitch mismatches, using the measured up vector. */
+        public final Vector2D orientationPedroXYIn;
         public final List<Integer> tagIds;
         public final String status;
+        /** Driver Station explanation, including the failed measurement when available. */
+        public final String statusMessage;
 
         private PoseReading(Vector2D rawXYIn, Pose pose, List<Integer> tagIds, String status) {
+            this(rawXYIn, pose, tagIds, status, status, null, null);
+        }
+
+        private PoseReading(Vector2D rawXYIn, Pose pose, List<Integer> tagIds, String status,
+                            String statusMessage, Vector2D estimatedPedroXYIn, Vector2D orientationPedroXYIn) {
             this.rawXYIn = rawXYIn;
             this.pose = pose;
+            this.estimatedPedroXYIn = estimatedPedroXYIn;
+            this.orientationPedroXYIn = orientationPedroXYIn;
             this.tagIds = Collections.unmodifiableList(tagIds);
             this.status = status;
+            this.statusMessage = statusMessage;
         }
 
         /** Uncorrected MegaTag1 X/Y in Pedro field coordinates, or null when unavailable. */
@@ -274,7 +288,13 @@ public final class Limelight implements Mechanism, AutoCloseable {
 
         HiveHingeSolver.Result result = HiveHingeSolver.solve(inches.x, inches.y, inches.z, yaw, pitch, roll);
         if (!result.isValid()) {
-            rejectCorrection(rawXYIn, tagIds, result.status.name());
+            Vector2D estimate = Double.isFinite(result.correctedXIn) && Double.isFinite(result.correctedYIn)
+                    ? toPedroXY(result.correctedXIn, result.correctedYIn) : null;
+            Vector2D orientation = result.status == HiveHingeSolver.Status.PITCH_MISMATCH
+                    && Double.isFinite(result.orientationXIn) ? toPedroXY(result.orientationXIn, inches.y) : null;
+            reading = new PoseReading(rawXYIn, null, tagIds, result.status.name(),
+                    result.rejectionReason, estimate, orientation);
+            updateTip(TipStatus.UNKNOWN);
             return;
         }
         Vector2D correctedXYIn = toPedroXY(result.correctedXIn, result.correctedYIn);
