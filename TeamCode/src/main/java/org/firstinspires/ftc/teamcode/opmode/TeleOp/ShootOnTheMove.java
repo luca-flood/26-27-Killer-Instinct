@@ -29,7 +29,6 @@ import dev.nextftc.robot.opmode.NextTeleop;
  * Without a saved line or a pose it falls back to the normal fixed speeds, and says so.
  */
 @Configurable
-@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextTeleop(name = "Shoot on the Move", group = "Tests")
 public final class ShootOnTheMove extends fullTestNextFTC {
     // Provisional flight-time model, NOT measured: flightTime = base + perInch * distance.
