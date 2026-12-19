@@ -6,6 +6,7 @@ import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
+import org.firstinspires.ftc.teamcode.Mechanism.Limelight;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.RobotConstants.TeleOpConstants;
 import org.firstinspires.ftc.teamcode.opmode.TeleOp.fullTestNextFTC;
@@ -52,10 +53,15 @@ public abstract class ShooterRegression extends fullTestNextFTC {
     private String equation = "";
     private String fitQuality = "";
     private String message = "Ready";
+    private String startPoseSource = "Default start position";
+    private String limelightStatus = "Waiting for Limelight";
 
     protected ShooterRegression(KillerInstinctRobot robot, boolean blueAlliance) {
         super(robot, blueAlliance);
         this.robot = robot;
+        // Same pipelines AllianceAuto uses. Started now so there are frames during INIT.
+        robot.limelight.configure(hardwareMap, blueAlliance ? 3 : 4);
+        robot.limelight.start();
         samplesFile = AppUtil.getInstance().getSettingsFile(SAMPLES_FILE);
         fitFile = AppUtil.getInstance().getSettingsFile(FIT_FILE);
         try {
@@ -77,11 +83,35 @@ public abstract class ShooterRegression extends fullTestNextFTC {
         return false;
     }
 
+    /**
+     * During INIT, keep the odometry pose set to the Limelight's hive-corrected pose whenever
+     * it has a valid one. Once the match starts the odometry takes over on its own.
+     */
     @Override
     public void disabledPeriodic() {
+        // The framework only polls the Limelight once the OpMode is running, so poll it here.
+        robot.limelight.periodic();
+        robot.limelight.readPose(this::applyLimelightStart).start();
         showRegressionTelemetry();
+        telemetry.addData("Start position from", startPoseSource);
+        telemetry.addData("Limelight status", limelightStatus);
         telemetry.addData("Samples file", samplesFile.getAbsolutePath());
         super.disabledPeriodic();
+    }
+
+    private void applyLimelightStart(Limelight.PoseReading reading) {
+        limelightStatus = reading.status;
+        Pose pose = reading.pose;
+        if (pose == null) return;
+        setOdometryPose(pose);
+        startPoseSource = String.format("Limelight  X %.1f  Y %.1f  H %.1f deg",
+                pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+    }
+
+    @Override
+    public void end() {
+        robot.limelight.close();
+        super.end();
     }
 
     @Override
