@@ -149,6 +149,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
         if (turretPoseFault.isEmpty()) {
             telemetry.addData("Starting pose", seededFromAuto ? "Autonomous (" + seedDescription + ")" : "Alliance default");
         }
+        telemetry.addData("Limelight", robot.limelight.frameStatus());
         if (!relocalizeMessage.isEmpty()) telemetry.addData("Relocalize (X)", relocalizeMessage);
         telemetry.update();
     }

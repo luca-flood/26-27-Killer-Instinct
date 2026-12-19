@@ -96,6 +96,8 @@ public final class Limelight implements Mechanism, AutoCloseable {
     private TipStatus tipCandidate = TipStatus.UNKNOWN;
     private int agreeingFrames;
     private boolean validTagFrame;
+    private int receivedPipeline = -1;
+    private long receivedAgeMs;
     private boolean freshDetectionFrame;
     private double redTagRangeIn = Double.NaN;
     private long notTippedHoldUntil;
@@ -103,12 +105,12 @@ public final class Limelight implements Mechanism, AutoCloseable {
     /** Looks up the camera and requests its pipeline during INIT. */
     public void configure(HardwareMap hardwareMap, int pipelineIndex) {
         close();
+        this.pipelineIndex = pipelineIndex;
         Limelight3A device = hardwareMap.tryGet(Limelight3A.class, "limelight");
         if (device == null) {
             return;
         }
         camera = device;
-        this.pipelineIndex = pipelineIndex;
 
         // A pipeline switch waits for an HTTP response. Keep it off the OpMode thread.
         pipelineSwitchThread = new Thread(() -> {
@@ -194,6 +196,17 @@ public final class Limelight implements Mechanism, AutoCloseable {
         return Commands.instant(() -> onResult.accept(reading));
     }
 
+    /** Reports the latest poll without making another camera request. */
+    public String frameStatus() {
+        String requested = "Requested " + pipelineIndex;
+        if (camera == null) return requested + " | Hardware device 'limelight' missing";
+        if (!camera.isRunning()) return requested + " | Polling stopped";
+        String connection = camera.isConnected() ? "Connected" : "No recent camera response";
+        if (receivedPipeline < 0) return connection + " | " + requested + " | No frame received";
+        return connection + " | " + requested + ", got " + receivedPipeline
+                + " | " + receivedAgeMs + " ms | " + reading.status;
+    }
+
     @Override
     public void periodic() {
         if (camera == null || !camera.isRunning()) {
@@ -208,6 +221,8 @@ public final class Limelight implements Mechanism, AutoCloseable {
         double timestamp = frame.getTimestamp();
         long now = System.nanoTime();
         long receiveAge = frame.getStaleness();
+        receivedPipeline = Double.isFinite(timestamp) && timestamp > 0 ? frame.getPipelineIndex() : -1;
+        receivedAgeMs = receiveAge;
         if (!Double.isFinite(timestamp) || timestamp <= 0 || receiveAge < 0 || receiveAge > MAX_FRAME_AGE_MS) {
             rejectPose(Collections.emptyList(), "Waiting for a fresh frame");
             return;
@@ -362,6 +377,7 @@ public final class Limelight implements Mechanism, AutoCloseable {
             camera = null;
         }
         cameraTimestamp = Double.NaN;
+        receivedPipeline = -1;
         frameSeenAt = 0;
         notTippedHoldUntil = 0;
         rejectPose(Collections.emptyList(), "Limelight unavailable");
