@@ -4,6 +4,7 @@ import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 
 import dev.nextftc.robot.opmode.NextTeleop;
 
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextTeleop(name = "Red Regression Shot Test", group = "Tests")
 public final class RedRegressionShotTest extends RegressionShotTest {
     public RedRegressionShotTest(KillerInstinctRobot robot) {

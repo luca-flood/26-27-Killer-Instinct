@@ -13,6 +13,7 @@ import org.firstinspires.ftc.teamcode.pedroMecanum.Constants;
 import dev.nextftc.robot.opmode.NextOpMode;
 import dev.nextftc.robot.opmode.NextTeleop;
 
+@com.qualcomm.robotcore.eventloop.opmode.Disabled
 @NextTeleop(name = "Red HIVE Shot Calibration", group = "Tests")
 public final class RedHiveCalibration extends NextOpMode {
     private static final int PIPELINE = 3;
