@@ -28,15 +28,15 @@ public final class RobotConstants {
 
         // Same 144-inch coordinate convention as the existing Limelight conversion.
         public static final double FIELD_SPAN_IN = 144.0;
-        public static final double START_X_IN = 144- 139;
-        public static final double START_Y_IN = 144 - 32;
-        public static final double BLUE_START_X_IN = 139;
-        public static final double BLUE_START_Y_IN = 32;
+        public static final double START_X_IN = 144- 142;
+        public static final double START_Y_IN = 144 - 45;
+        public static final double BLUE_START_X_IN = 142;
+        public static final double BLUE_START_Y_IN = 45;
         public static final double START_HEADING_DEG = 0;
         public static final double BLUE_START_HEADING_DEG = 180;
-        public static final double RED_X_IN = 55.47;
+        public static final double RED_X_IN = 69.47;
         public static final double RED_AUDIENCE_Y_IN = 60.4;
-        public static final double BLUE_X_IN = 82.18;
+        public static final double BLUE_X_IN = 96.18;
         public static final double BLUE_AWAY_Y_IN = 75.48;
         // TODO: Measure pivot relative to the localization origin: forward / left.
         public static final double PIVOT_FORWARD_IN = 0.0;
@@ -113,7 +113,7 @@ public final class RobotConstants {
         public static final Waypoint START = new Waypoint(82.5, 136, 0);
 
         // Intake pass: drive out along the wall while intaking, then come back.
-        public static final Waypoint INTAKE_PASS_END = new Waypoint(131, 136, 0);
+        public static final Waypoint INTAKE_PASS_END = new Waypoint(133, 136, 0);
         public static final Waypoint INTAKE_PASS_RETURN = new Waypoint(82.5, 136, 0);
 
         // Second scoring spot (curve), used when no scoring tag was seen.
@@ -129,11 +129,11 @@ public final class RobotConstants {
         public static final Waypoint PARK_1_START = new Waypoint(83.4527, 131.9009, 0);
         public static final Waypoint PARK_1_CONTROL_1 = new Waypoint(139.75, 80.6019, 0);
         public static final Waypoint PARK_1_CONTROL_2 = new Waypoint(109.5623, 42.3533, 0);
-        public static final Waypoint PARK_1 = new Waypoint(139, 32, 180);
+        public static final Waypoint PARK_1 = new Waypoint(142, 45, 180);
 
         // Park 2: from the second scoring spot.
         public static final Waypoint PARK_2_START = new Waypoint(81, 9, 90);
         public static final Waypoint PARK_2_CONTROL_1 = new Waypoint(107.8914, 44.184, 0);
-        public static final Waypoint PARK_2 = new Waypoint(139, 32, 180);
+        public static final Waypoint PARK_2 = new Waypoint(142, 45, 180);
     }
 }
