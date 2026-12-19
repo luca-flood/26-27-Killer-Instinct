@@ -35,7 +35,7 @@ public final class ShootOnTheMove extends fullTestNextFTC {
     // Provisional flight-time model, NOT measured: flightTime = base + perInch * distance.
     // Replace with measured flight times per distance. Set perInch to zero and base to a single
     // number for a constant flight time, or both to zero to compare uncompensated tracking.
-    public static volatile double flightTimeBaseSeconds = 0.10;
+    public static volatile double flightTimeBaseSeconds = 0.2;
     public static volatile double flightTimePerInchSeconds = 0.0025;
 
     private static final int MAX_ITERATIONS = 8;
