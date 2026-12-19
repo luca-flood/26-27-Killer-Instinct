@@ -8,7 +8,6 @@ import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.RobotConstants.TeleOpConstants;
-import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 import org.firstinspires.ftc.teamcode.opmode.TeleOp.fullTestNextFTC;
 import org.firstinspires.ftc.teamcode.util.LinearRegression;
 
@@ -57,12 +56,6 @@ public abstract class ShooterRegression extends fullTestNextFTC {
     protected ShooterRegression(KillerInstinctRobot robot, boolean blueAlliance) {
         super(robot, blueAlliance);
         this.robot = robot;
-        // Start position for regression testing, separate from the teleop and auto starts.
-        setOdometryPose(new Pose(
-                TurretConstants.REGRESSION_START_X_IN,
-                TurretConstants.REGRESSION_START_Y_IN,
-                Math.toRadians(blueAlliance ? TurretConstants.BLUE_START_HEADING_DEG
-                        : TurretConstants.START_HEADING_DEG)));
         samplesFile = AppUtil.getInstance().getSettingsFile(SAMPLES_FILE);
         fitFile = AppUtil.getInstance().getSettingsFile(FIT_FILE);
         try {

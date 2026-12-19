@@ -1,11 +1,11 @@
 package org.firstinspires.ftc.teamcode.opmode.test;
 
+
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.RobotConstants.TeleOpConstants;
-import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 import org.firstinspires.ftc.teamcode.opmode.TeleOp.fullTestNextFTC;
 import org.firstinspires.ftc.teamcode.util.ShooterFit;
 
@@ -36,11 +36,6 @@ public abstract class RegressionShotTest extends fullTestNextFTC {
     protected RegressionShotTest(KillerInstinctRobot robot, boolean blueAlliance) {
         super(robot, blueAlliance);
         this.robot = robot;
-        setOdometryPose(new Pose(
-                TurretConstants.REGRESSION_START_X_IN,
-                TurretConstants.REGRESSION_START_Y_IN,
-                Math.toRadians(blueAlliance ? TurretConstants.BLUE_START_HEADING_DEG
-                        : TurretConstants.START_HEADING_DEG)));
 
         ShooterFit loaded = null;
         String problem = "";

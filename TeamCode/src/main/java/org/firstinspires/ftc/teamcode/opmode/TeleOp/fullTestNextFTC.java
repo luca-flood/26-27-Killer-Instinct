@@ -185,21 +185,6 @@ public abstract class fullTestNextFTC extends NextOpMode {
     }
 
     /**
-     * Overwrites the odometry pose, for example to seed the starting position from the
-     * Limelight during INIT. Ignored when the odometry is unavailable.
-     */
-    protected void setOdometryPose(Pose pose) {
-        if (turretOdometry == null || !turretPoseFault.isEmpty()) return;
-        try {
-            turretOdometry.setPose(pose);
-            lastPose = pose;
-        } catch (RuntimeException exception) {
-            turretPoseFault = exception.toString();
-            robot.turret.stop();
-        }
-    }
-
-    /**
      * Whether to print the full set of drive, shooter, intake and turret telemetry.
      * Subclasses that show their own focused telemetry can return false.
      */
