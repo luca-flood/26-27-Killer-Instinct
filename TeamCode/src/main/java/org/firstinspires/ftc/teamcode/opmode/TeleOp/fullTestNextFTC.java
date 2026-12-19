@@ -216,6 +216,11 @@ public abstract class fullTestNextFTC extends NextOpMode {
         return TeleOpConstants.SHOOT_TICKS_PER_SEC;
     }
 
+    /** Flywheel speed used by the A-button autoshoot, read when it is pressed. Subclasses can override it. */
+    protected double autoshootTicksPerSec() {
+        return TeleOpConstants.AUTOSHOOT_TICKS_PER_SEC;
+    }
+
     /** Blocker follows flywheel speed every loop, so it overrides manual blocker commands. */
     private void updateBlockerGate() {
         if (TeleOpConstants.BLOCKER_OPEN_TICKS_PER_SEC > robot.shooter.getRightVelocityTicksPerSecond()) {
@@ -251,7 +256,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
     }
 
     private Command autoshoot() {
-        return RobotCommands.shoot(robot, TeleOpConstants.AUTOSHOOT_TICKS_PER_SEC,
+        return RobotCommands.shoot(robot, autoshootTicksPerSec(),
                 TeleOpConstants.AUTOSHOOT_SPIN_UP_MS, TeleOpConstants.AUTOSHOOT_FEED_MS);
     }
 }
