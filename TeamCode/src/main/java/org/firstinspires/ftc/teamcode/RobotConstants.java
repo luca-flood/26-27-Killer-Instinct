@@ -34,6 +34,11 @@ public final class RobotConstants {
         public static final double BLUE_START_Y_IN = 32;
         public static final double START_HEADING_DEG = 0;
         public static final double BLUE_START_HEADING_DEG = 180;
+        // Starting position for the Shooter Regression test opmodes only (field center).
+        // Each alliance keeps its normal start heading above. Kept separate so changing it
+        // never moves the real teleop and auto starts.
+        public static final double REGRESSION_START_X_IN = 72;
+        public static final double REGRESSION_START_Y_IN = 72;
         public static final double RED_X_IN = 55.47;
         public static final double RED_AUDIENCE_Y_IN = 60.4;
         public static final double BLUE_X_IN = 82.18;
