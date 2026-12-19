@@ -12,10 +12,8 @@ import org.firstinspires.ftc.teamcode.util.ShooterFit;
 
 import java.io.IOException;
 
-import dev.nextftc.robot.opmode.NextTeleop;
-
 /**
- * Blue controls with experimental shoot-on-the-move.
+ * Experimental shoot-on-the-move for either alliance (see BlueShootOnTheMove and RedShootOnTheMove).
  *
  * Each loop it solves the shot iteratively, the way Team 7759 describes:
  *   1. Estimate the ball's flight time from the distance to the goal.
@@ -29,8 +27,7 @@ import dev.nextftc.robot.opmode.NextTeleop;
  * Without a saved line or a pose it falls back to the normal fixed speeds, and says so.
  */
 @Configurable
-@NextTeleop(name = "Shoot on the Move", group = "Tests")
-public final class ShootOnTheMove extends fullTestNextFTC {
+public abstract class ShootOnTheMove extends fullTestNextFTC {
     // Provisional flight-time model, NOT measured: flightTime = base + perInch * distance.
     // Replace with measured flight times per distance. Set perInch to zero and base to a single
     // number for a constant flight time, or both to zero to compare uncompensated tracking.
@@ -56,8 +53,8 @@ public final class ShootOnTheMove extends fullTestNextFTC {
     private long leadSolvedAtNs;
     private double lastCommandedTicksPerSec = Double.NaN;
 
-    public ShootOnTheMove(KillerInstinctRobot robot) {
-        super(robot, true);
+    protected ShootOnTheMove(KillerInstinctRobot robot, boolean blueAlliance) {
+        super(robot, blueAlliance);
         this.robot = robot;
         ShooterFit loaded = null;
         String problem = "";
