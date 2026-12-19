@@ -31,6 +31,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
     private final boolean blueAlliance;
     private final boolean seededFromAuto;
     private PinpointLocalizer turretOdometry;
+    private Pose lastPose;
     private String turretPoseFault = "";
     private Boolean blockerBlocked;
     private boolean turretTracking = true;
@@ -65,7 +66,9 @@ public abstract class fullTestNextFTC extends NextOpMode {
         if (turretPoseFault.isEmpty()) {
             telemetry.addData("Starting pose", seededFromAuto ? "Autonomous" : "Alliance default");
         }
-        telemetry.addLine("Turret forward zero captured at INIT. Tracking begins at START.");
+        if (verboseTelemetry()) {
+            telemetry.addLine("Turret forward zero captured at INIT. Tracking begins at START.");
+        }
         updateTurret(false);
         telemetry.update();
     }
@@ -114,17 +117,19 @@ public abstract class fullTestNextFTC extends NextOpMode {
 //        }
 
 
-        telemetry.addData("Right shooter velocity", "%.3f",
-                robot.shooter.getRightVelocityTicksPerSecond());
-        telemetry.addData("Left shooter velocity", "%.3f",
-                robot.shooter.getLeftVelocityTicksPerSecond());
-        telemetry.addData("Intake power", "%.2f", intakeInput());
+        if (verboseTelemetry()) {
+            telemetry.addData("Right shooter velocity", "%.3f",
+                    robot.shooter.getRightVelocityTicksPerSecond());
+            telemetry.addData("Left shooter velocity", "%.3f",
+                    robot.shooter.getLeftVelocityTicksPerSecond());
+            telemetry.addData("Intake power", "%.2f", intakeInput());
 //        telemetry.addData("Flower Right Pos :", robot.flower.getRightPosition());
 //        telemetry.addData("Flower Left Pos: ", robot.flower.getLeftPosition());
-        if (blockerBlocked != null) {
-            telemetry.addData("Blocker target", blockerBlocked ? "Blocking" : "Feed");
-        }
+            if (blockerBlocked != null) {
+                telemetry.addData("Blocker target", blockerBlocked ? "Blocking" : "Feed");
+            }
 //        telemetry.addData("Flower target position", "%.2f", robot.flower.getRightPosition());
+        }
         telemetry.update();
     }
 
@@ -133,11 +138,14 @@ public abstract class fullTestNextFTC extends NextOpMode {
             try {
                 turretOdometry.update();
                 Pose pose = turretOdometry.state().pose();
+                lastPose = pose;
                 if (tracking) {
                     if (turretTracking) aimTurret(robot.turret, pose, turretOdometry.state().velocity(), blueAlliance);
                 }
-                telemetry.addData("Robot X / Y / heading", "%.2f / %.2f / %.1f deg",
-                        pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+                if (verboseTelemetry()) {
+                    telemetry.addData("Robot X / Y / heading", "%.2f / %.2f / %.1f deg",
+                            pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+                }
             } catch (RuntimeException exception) {
                 turretPoseFault = exception.toString();
                 robot.turret.stop();
@@ -146,6 +154,11 @@ public abstract class fullTestNextFTC extends NextOpMode {
         // Returning to the encoder's forward zero does not require a field pose.
         if (tracking && !turretTracking) robot.turret.holdForward();
         else if (tracking && !turretPoseFault.isEmpty()) robot.turret.stop();
+        if (!verboseTelemetry()) {
+            // Reduced view: only show a problem that stops the pose from working.
+            if (!turretPoseFault.isEmpty()) telemetry.addData("Pose fault", turretPoseFault);
+            return;
+        }
         TurretKinematics.Aim aim = robot.turret.aim();
         telemetry.addData("Turret mode (B toggles)", turretTracking ? "Tracking" : "Return / hold 0 degrees");
         telemetry.addData("Turret alliance", blueAlliance ? "BLUE" : "RED");
@@ -166,6 +179,28 @@ public abstract class fullTestNextFTC extends NextOpMode {
         turret.aimAt(pose, blue);
     }
 
+    /** Latest field pose from the turret odometry, or null if it is unavailable or faulted. */
+    protected Pose robotPose() {
+        return turretPoseFault.isEmpty() ? lastPose : null;
+    }
+
+    /**
+     * Whether to print the full set of drive, shooter, intake and turret telemetry.
+     * Subclasses that show their own focused telemetry can return false.
+     */
+    protected boolean verboseTelemetry() {
+        return true;
+    }
+
+    protected boolean isBlueAlliance() {
+        return blueAlliance;
+    }
+
+    /** Flywheel speed used while the right trigger is held. Subclasses can override it. */
+    protected double shootTicksPerSec() {
+        return TeleOpConstants.SHOOT_TICKS_PER_SEC;
+    }
+
     /** Blocker follows flywheel speed every loop, so it overrides manual blocker commands. */
     private void updateBlockerGate() {
         if (TeleOpConstants.BLOCKER_OPEN_TICKS_PER_SEC > robot.shooter.getRightVelocityTicksPerSecond()) {
@@ -179,7 +214,7 @@ public abstract class fullTestNextFTC extends NextOpMode {
     private Command shooterCommand() {
         double velocity = 0.0;
         if (gamepad1.right_trigger > TeleOpConstants.TRIGGER_THRESHOLD) {
-            velocity = TeleOpConstants.SHOOT_TICKS_PER_SEC;
+            velocity = shootTicksPerSec();
         } else if (gamepad1.left_trigger > TeleOpConstants.TRIGGER_THRESHOLD) {
             velocity = TeleOpConstants.REVERSE_TICKS_PER_SEC;
         }
