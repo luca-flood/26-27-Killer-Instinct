@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.KillerInstinctRobot;
 import org.firstinspires.ftc.teamcode.Mechanism.Limelight;
 import org.firstinspires.ftc.teamcode.Mechanism.TurretKinematics;
 import org.firstinspires.ftc.teamcode.RobotConstants.TeleOpConstants;
+import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 import org.firstinspires.ftc.teamcode.opmode.TeleOp.fullTestNextFTC;
 import org.firstinspires.ftc.teamcode.util.LinearRegression;
 
@@ -53,12 +54,18 @@ public abstract class ShooterRegression extends fullTestNextFTC {
     private String equation = "";
     private String fitQuality = "";
     private String message = "Ready";
-    private String startPoseSource = "Default start position";
+    private String startPoseSource = "Regression default (field center)";
     private String limelightStatus = "Waiting for Limelight";
 
     protected ShooterRegression(KillerInstinctRobot robot, boolean blueAlliance) {
         super(robot, blueAlliance);
         this.robot = robot;
+        // Default start for regression testing; a valid Limelight pose replaces it during INIT.
+        setOdometryPose(new Pose(
+                TurretConstants.REGRESSION_START_X_IN,
+                TurretConstants.REGRESSION_START_Y_IN,
+                Math.toRadians(blueAlliance ? TurretConstants.BLUE_START_HEADING_DEG
+                        : TurretConstants.START_HEADING_DEG)));
         // Same pipelines AllianceAuto uses. Started now so there are frames during INIT.
         robot.limelight.configure(hardwareMap, blueAlliance ? 3 : 4);
         robot.limelight.start();
