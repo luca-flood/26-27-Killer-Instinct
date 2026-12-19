@@ -140,6 +140,9 @@ public abstract class fullTestNextFTC extends NextOpMode {
             }
 //        telemetry.addData("Flower target position", "%.2f", robot.flower.getRightPosition());
         }
+        if (turretPoseFault.isEmpty()) {
+            telemetry.addData("Starting pose", seededFromAuto ? "Autonomous" : "Alliance default");
+        }
         if (!relocalizeMessage.isEmpty()) telemetry.addData("Relocalize (X)", relocalizeMessage);
         telemetry.update();
     }

@@ -33,6 +33,8 @@ public abstract class ShootOnTheMove extends fullTestNextFTC {
     // number for a constant flight time, or both to zero to compare uncompensated tracking.
     public static volatile double flightTimeBaseSeconds = 0.2;
     public static volatile double flightTimePerInchSeconds = 0.0025;
+    /** Turn on in Panels to show the flight-time, velocity and shot-speed lines again. */
+    public static volatile boolean showDebugTelemetry = false;
 
     private static final int MAX_ITERATIONS = 8;
     private static final double CONVERGED_SECONDS = 0.001;
@@ -77,11 +79,12 @@ public abstract class ShootOnTheMove extends fullTestNextFTC {
             // Bad pose or velocity: fall back to plain tracking and ignore any old solution.
             leadDistanceIn = Double.NaN;
             turret.aimAt(pose, blue);
-            telemetry.addData("Lead solve failed", exception.getMessage());
+            if (showDebugTelemetry) telemetry.addData("Lead solve failed", exception.getMessage());
             return;
         }
         turret.aimAtMoving(pose, blue, velocity, flightTime);
 
+        if (!showDebugTelemetry) return;
         telemetry.addData("Flight time / iterations", "%.3f s / %d", flightTime, leadIterations);
         telemetry.addData("Field velocity X / Y / turn", "%.2f / %.2f in/s / %.2f rad/s",
                 velocity.vx, velocity.vy, velocity.omega);
@@ -126,6 +129,11 @@ public abstract class ShootOnTheMove extends fullTestNextFTC {
     }
 
     @Override
+    protected boolean verboseTelemetry() {
+        return false;
+    }
+
+    @Override
     protected double shootTicksPerSec() {
         return predictedTicksPerSec();
     }
@@ -139,7 +147,23 @@ public abstract class ShootOnTheMove extends fullTestNextFTC {
     public void periodic() {
         followDistanceWhileShooting();
         showShotTelemetry();
+        showAimDiagnostics();
         super.periodic();
+    }
+
+    /** The only lines shown by default: alliance, turret target and robot pose. */
+    private void showAimDiagnostics() {
+        telemetry.addData("Turret alliance", isBlueAlliance() ? "BLUE" : "RED");
+        TurretKinematics.Aim aim = robot.turret.aim();
+        if (aim != null) {
+            telemetry.addData("Turret target", "%s (%.2f, %.2f)", aim.away ? "Away" : "Audience",
+                    aim.targetX, aim.targetY);
+        }
+        Pose pose = robotPose();
+        if (pose != null) {
+            telemetry.addData("Robot X / Y / heading", "%.2f / %.2f / %.1f deg",
+                    pose.x(), pose.y(), Math.toDegrees(pose.heading()));
+        }
     }
 
     /** While the right trigger is held, keep the flywheel on the speed for the current distance. */
@@ -157,6 +181,7 @@ public abstract class ShootOnTheMove extends fullTestNextFTC {
     }
 
     private void showShotTelemetry() {
+        if (!showDebugTelemetry) return;
         if (fit == null) {
             telemetry.addData("Shot equation", "none, using fixed speed");
             telemetry.addData("Fit file", fitProblem);
