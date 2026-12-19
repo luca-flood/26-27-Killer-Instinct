@@ -85,6 +85,19 @@ public final class TurretKinematics {
         return new Aim(tx, ty, aimX, aimY, angle, limitedAngle, away, false);
     }
 
+    /**
+     * Distance in inches from the turret pivot to the goal the turret aims at for this pose.
+     * Uses the same target choice as {@link #solve}, so it matches what the turret tracks.
+     */
+    public static double distanceToTarget(double x, double y, double headingRad, boolean blue) {
+        Aim aim = solve(x, y, headingRad, blue);
+        double pivotX = x + Math.cos(headingRad) * TurretConstants.PIVOT_FORWARD_IN
+                - Math.sin(headingRad) * TurretConstants.PIVOT_LEFT_IN;
+        double pivotY = y + Math.sin(headingRad) * TurretConstants.PIVOT_FORWARD_IN
+                + Math.cos(headingRad) * TurretConstants.PIVOT_LEFT_IN;
+        return Math.hypot(aim.targetX - pivotX, aim.targetY - pivotY);
+    }
+
     public static double clampTicks(double ticks) {
         return Math.max(TurretConstants.MIN_TARGET_TICKS, Math.min(TurretConstants.MAX_TARGET_TICKS, ticks));
     }
