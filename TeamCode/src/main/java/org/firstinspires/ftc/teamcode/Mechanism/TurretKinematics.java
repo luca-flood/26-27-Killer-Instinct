@@ -6,6 +6,14 @@ import org.firstinspires.ftc.teamcode.RobotConstants.TurretConstants;
 
 /** Field bearing minus robot heading, using Pedro inches and CCW-positive radians. */
 public final class TurretKinematics {
+    // Nominal 20-inch opening and 12-inch cell depth. Use the horizontal
+    // projection of the depth because this solver works in the Pedro XY plane.
+    private static final double CELL_HALF_WIDTH_IN = 10.0;
+    private static final double CELL_DEPTH_IN = 12.0 * Math.cos(Math.toRadians(30.0));
+    // Keep the ball path away from either lip. This is the tuned corner clearance
+    // from Red HIVE Shot Calibration.
+    private static final double ENTRY_LIMIT_IN = CELL_HALF_WIDTH_IN - 4.5;
+
     private TurretKinematics() {}
 
     public static final class Aim {
@@ -43,14 +51,8 @@ public final class TurretKinematics {
             throw new IllegalArgumentException("Invalid velocity or flight time (expected 0-2 seconds)");
         }
         boolean away = y > TurretConstants.FIELD_SPAN_IN / 2.0;
-        double tx, ty;
-        if (away) {
-            tx = blue ? TurretConstants.BLUE_SCORING_X_IN : TurretConstants.RED_SCORING_X_IN;
-            ty = blue ? TurretConstants.BLUE_SCORING_Y_IN : TurretConstants.RED_SCORING_Y_IN;
-        } else {
-            tx = blue ? TurretConstants.BLUE_AUDIENCE_X_IN : TurretConstants.RED_AUDIENCE_X_IN;
-            ty = blue ? TurretConstants.BLUE_AUDIENCE_Y_IN : TurretConstants.RED_AUDIENCE_Y_IN;
-        }
+        double tx = cellX(blue, away);
+        double ty = cellY(blue, away);
         if (!Double.isFinite(tx) || !Double.isFinite(ty)) {
             throw new IllegalArgumentException("Invalid turret target");
         }
@@ -58,17 +60,18 @@ public final class TurretKinematics {
                 <= TurretConstants.CENTER_Y_HOLD_HALF_WIDTH_IN) {
             return new Aim(tx, ty, tx, ty, 0.0, 0.0, away, true);
         }
-        return solveFieldPoint(x, y, headingRad, tx, ty, away, vx, vy, omega, flightSeconds);
+        return solveFieldPoint(x, y, headingRad, tx, ty, away, vx, vy, omega, flightSeconds, true);
     }
 
     static Aim solveFieldPoint(Pose pose, double targetX, double targetY) {
         return solveFieldPoint(pose.x(), pose.y(), pose.heading(), targetX, targetY,
-                targetY > TurretConstants.FIELD_SPAN_IN / 2.0, 0, 0, 0, 0);
+                targetY > TurretConstants.FIELD_SPAN_IN / 2.0, 0, 0, 0, 0, false);
     }
 
     private static Aim solveFieldPoint(double x, double y, double headingRad,
                                        double tx, double ty, boolean away,
-                                       double vx, double vy, double omega, double flightSeconds) {
+                                       double vx, double vy, double omega, double flightSeconds,
+                                       boolean selectWall) {
         // Rotate the robot-relative pivot offset into the field frame.
         double pivotX = x + Math.cos(headingRad) * TurretConstants.PIVOT_FORWARD_IN
                 - Math.sin(headingRad) * TurretConstants.PIVOT_LEFT_IN;
@@ -76,6 +79,35 @@ public final class TurretKinematics {
                 + Math.cos(headingRad) * TurretConstants.PIVOT_LEFT_IN;
         double pivotVx = vx - omega * (pivotY - y);
         double pivotVy = vy + omega * (pivotX - x);
+        if (selectWall) {
+            // Audience and Away openings face opposite field ends. In cell-local
+            // coordinates the opening is depth zero and the back wall is positive.
+            double inwardY = away ? -1.0 : 1.0;
+            // Select the wall from the effective release point. Subtracting the same
+            // velocity lead below makes the ball's field path follow this sightline.
+            double forwardGap = inwardY * (ty - (pivotY + pivotVy * flightSeconds));
+            if (forwardGap > 0.0) {
+                double shooterOffset = (pivotX + pivotVx * flightSeconds) - tx;
+                // Where a direct ray to back-center crosses the opening. Clamp that
+                // crossing to preserve lip clearance as the approach gets steeper.
+                double centerCrossing = shooterOffset * CELL_DEPTH_IN / (forwardGap + CELL_DEPTH_IN);
+                double entry = Math.max(-ENTRY_LIMIT_IN, Math.min(ENTRY_LIMIT_IN, centerCrossing));
+
+                // Extend from the opening to the back plane. If the ray falls outside
+                // the back wall, intersect the opposite side wall at a shallower depth.
+                double lateralStep = entry - shooterOffset;
+                double wallX = entry + lateralStep * CELL_DEPTH_IN / forwardGap;
+                double wallDepth = CELL_DEPTH_IN;
+                if (Math.abs(wallX) > CELL_HALF_WIDTH_IN) {
+                    wallX = Math.copySign(CELL_HALF_WIDTH_IN, lateralStep);
+                    wallDepth = forwardGap * (wallX - entry) / lateralStep;
+                }
+                tx += wallX;
+                ty += inwardY * wallDepth;
+            }
+            // From behind the opening, keep the legacy opening-center bearing.
+            // The existing center-zone forward hold is handled before this method.
+        }
         // The projectile inherits release-point velocity; aim against that inherited motion.
         double aimX = tx - pivotVx * flightSeconds;
         double aimY = ty - pivotVy * flightSeconds;
@@ -93,16 +125,29 @@ public final class TurretKinematics {
     }
 
     /**
-     * Distance in inches from the turret pivot to the goal the turret aims at for this pose.
-     * Uses the same target choice as {@link #solve}, so it matches what the turret tracks.
+     * Distance to the original cell reference point. Shooter RPM and flight-time
+     * calibration use this distance, so shifting the turret's aim does not change them.
      */
     public static double distanceToTarget(double x, double y, double headingRad, boolean blue) {
-        Aim aim = solve(x, y, headingRad, blue);
+        boolean away = y > TurretConstants.FIELD_SPAN_IN / 2.0;
+        double targetX = cellX(blue, away);
+        double targetY = cellY(blue, away);
         double pivotX = x + Math.cos(headingRad) * TurretConstants.PIVOT_FORWARD_IN
                 - Math.sin(headingRad) * TurretConstants.PIVOT_LEFT_IN;
         double pivotY = y + Math.sin(headingRad) * TurretConstants.PIVOT_FORWARD_IN
                 + Math.cos(headingRad) * TurretConstants.PIVOT_LEFT_IN;
-        return Math.hypot(aim.targetX - pivotX, aim.targetY - pivotY);
+        return Math.hypot(targetX - pivotX, targetY - pivotY);
+    }
+
+    // The same field reference is used for wall aiming and the existing shot fit.
+    private static double cellX(boolean blue, boolean away) {
+        if (away) return blue ? TurretConstants.BLUE_SCORING_X_IN : TurretConstants.RED_SCORING_X_IN;
+        return blue ? TurretConstants.BLUE_AUDIENCE_X_IN : TurretConstants.RED_AUDIENCE_X_IN;
+    }
+
+    private static double cellY(boolean blue, boolean away) {
+        if (away) return blue ? TurretConstants.BLUE_SCORING_Y_IN : TurretConstants.RED_SCORING_Y_IN;
+        return blue ? TurretConstants.BLUE_AUDIENCE_Y_IN : TurretConstants.RED_AUDIENCE_Y_IN;
     }
 
     public static double clampTicks(double ticks) {
