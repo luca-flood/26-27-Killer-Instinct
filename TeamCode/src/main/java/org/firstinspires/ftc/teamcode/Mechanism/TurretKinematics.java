@@ -10,10 +10,6 @@ public final class TurretKinematics {
     // projection of the depth because this solver works in the Pedro XY plane.
     private static final double CELL_HALF_WIDTH_IN = 10.0;
     private static final double CELL_DEPTH_IN = 12.0 * Math.cos(Math.toRadians(30.0));
-    // Keep the ball path away from either lip. This is the tuned corner clearance
-    // from Red HIVE Shot Calibration.
-    private static final double ENTRY_LIMIT_IN = CELL_HALF_WIDTH_IN - 4.5;
-
     private TurretKinematics() {}
 
     public static final class Aim {
@@ -51,8 +47,9 @@ public final class TurretKinematics {
             throw new IllegalArgumentException("Invalid velocity or flight time (expected 0-2 seconds)");
         }
         boolean away = y > TurretConstants.FIELD_SPAN_IN / 2.0;
-        double tx = cellX(blue, away);
-        double ty = cellY(blue, away);
+        // Opening coordinates estimated from the Pedro BIOBUZZ field artwork.
+        double tx = blue ? 85.7 : 58.8;
+        double ty = blue ? (away ? 91.7 : 51.6) : (away ? 89.5 : 52.8);
         if (!Double.isFinite(tx) || !Double.isFinite(ty)) {
             throw new IllegalArgumentException("Invalid turret target");
         }
@@ -80,33 +77,21 @@ public final class TurretKinematics {
         double pivotVx = vx - omega * (pivotY - y);
         double pivotVy = vy + omega * (pivotX - x);
         if (selectWall) {
-            // Audience and Away openings face opposite field ends. In cell-local
-            // coordinates the opening is depth zero and the back wall is positive.
+            // Center the crossing between the lips, then extend the ray to
+            // the back wall or the opposite side wall, whichever comes first.
             double inwardY = away ? -1.0 : 1.0;
-            // Select the wall from the effective release point. Subtracting the same
-            // velocity lead below makes the ball's field path follow this sightline.
-            double forwardGap = inwardY * (ty - (pivotY + pivotVy * flightSeconds));
+            double forwardGap = inwardY * (ty - pivotY);
             if (forwardGap > 0.0) {
-                double shooterOffset = (pivotX + pivotVx * flightSeconds) - tx;
-                // Where a direct ray to back-center crosses the opening. Clamp that
-                // crossing to preserve lip clearance as the approach gets steeper.
-                double centerCrossing = shooterOffset * CELL_DEPTH_IN / (forwardGap + CELL_DEPTH_IN);
-                double entry = Math.max(-ENTRY_LIMIT_IN, Math.min(ENTRY_LIMIT_IN, centerCrossing));
-
-                // Extend from the opening to the back plane. If the ray falls outside
-                // the back wall, intersect the opposite side wall at a shallower depth.
-                double lateralStep = entry - shooterOffset;
-                double wallX = entry + lateralStep * CELL_DEPTH_IN / forwardGap;
+                double lateralSlope = (tx - pivotX) / forwardGap;
+                double wallX = lateralSlope * CELL_DEPTH_IN;
                 double wallDepth = CELL_DEPTH_IN;
                 if (Math.abs(wallX) > CELL_HALF_WIDTH_IN) {
-                    wallX = Math.copySign(CELL_HALF_WIDTH_IN, lateralStep);
-                    wallDepth = forwardGap * (wallX - entry) / lateralStep;
+                    wallX = Math.copySign(CELL_HALF_WIDTH_IN, lateralSlope);
+                    wallDepth = wallX / lateralSlope;
                 }
                 tx += wallX;
                 ty += inwardY * wallDepth;
             }
-            // From behind the opening, keep the legacy opening-center bearing.
-            // The existing center-zone forward hold is handled before this method.
         }
         // The projectile inherits release-point velocity; aim against that inherited motion.
         double aimX = tx - pivotVx * flightSeconds;
@@ -139,7 +124,7 @@ public final class TurretKinematics {
         return Math.hypot(targetX - pivotX, targetY - pivotY);
     }
 
-    // The same field reference is used for wall aiming and the existing shot fit.
+    // Preserve the existing distance reference for shooter calibration.
     private static double cellX(boolean blue, boolean away) {
         if (away) return blue ? TurretConstants.BLUE_SCORING_X_IN : TurretConstants.RED_SCORING_X_IN;
         return blue ? TurretConstants.BLUE_AUDIENCE_X_IN : TurretConstants.RED_AUDIENCE_X_IN;
